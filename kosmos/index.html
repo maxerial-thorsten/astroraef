@@ -614,7 +614,7 @@ function drawLegend(){const n=OBJ.filter(o=>cap.has(o.id)).length;
 $('legend').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(b){vis[b.dataset.g]=!vis[b.dataset.g];paint()}});
 
 // Eigene Bilder schweben als Leuchtbild an ihrer Position im Raum
-const TL=new THREE.TextureLoader(),VIG=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d'),g=x.createRadialGradient(64,64,20,64,64,64);g.addColorStop(0,'#fff');g.addColorStop(1,'#000');x.fillStyle=g;x.fillRect(0,0,128,128);return new THREE.CanvasTexture(c)})();
+const SPR=[];const TL=new THREE.TextureLoader(),VIG=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d'),g=x.createRadialGradient(64,64,20,64,64,64);g.addColorStop(0,'#fff');g.addColorStop(1,'#000');x.fillStyle=g;x.fillRect(0,0,128,128);return new THREE.CanvasTexture(c)})();
 for(const [f,[when,ids]] of Object.entries(PICS)){const o=OBJ.find(x=>x.id===ids[0]);
   TL.load('img/'+f+'.jpg',t0=>{const im=t0.image,cv=document.createElement('canvas');cv.width=im.width;cv.height=im.height;const cx2=cv.getContext('2d');cx2.drawImage(im,0,0);
     const id=cx2.getImageData(0,0,cv.width,cv.height),D=id.data;
@@ -622,7 +622,7 @@ for(const [f,[when,ids]] of Object.entries(PICS)){const o=OBJ.find(x=>x.id===ids
     for(let k=0;k<D.length;k+=4){const Y=(.3*D[k]+.59*D[k+1]+.11*D[k+2])/255;if(Y<=0)continue;const n=Math.pow(Math.max(0,(Y-.05)/.95),.75)*1.15,f=n/Y;D[k]=D[k]*f;D[k+1]=D[k+1]*f;D[k+2]=D[k+2]*f}cx2.putImageData(id,0,0);const tx=new THREE.CanvasTexture(cv);
     if('colorSpace' in tx)tx.colorSpace=THREE.SRGBColorSpace;else tx.encoding=THREE.sRGBEncoding;
     const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tx,alphaMap:VIG,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:1}));
-    const s=o.t==='G'?(o.gcd>R0?170:8):5.5,a=tx.image.width/tx.image.height;sp.scale.set(a>=1?s:s*a,a>=1?s/a:s,1);sp.position.copy(o.pos);scene.add(sp)})}
+    const s=o.t==='G'?(o.gcd>R0?170:8):5.5,a=tx.image.width/tx.image.height;sp.scale.set(a>=1?s:s*a,a>=1?s/a:s,1);sp.position.copy(o.pos);SPR.push(sp);scene.add(sp)})}
 
 // Galerie und Vollbild
 const PIC1=Object.entries(PICS).map(([f,[when,ids]])=>OBJ.find(o=>o.id===ids[0]));
@@ -663,7 +663,7 @@ let last=0;
 function loop(t){requestAnimationFrame(loop);
   if(fly){const k=Math.min(1,(t-fly.t0)/fly.dur),e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;
     ctl.target.lerpVectors(fly.a,fly.b,e);const ea=1-Math.pow(1-k,3);cam.position.lerpVectors(fly.ca,fly.cb,ea);if(k>=1)fly=null}
-  solar(t);sphOp(cam.position.distanceTo(ctl.target));sun.material.opacity=1-solOp*.8;const dd=cam.position.distanceTo(ctl.target),fk=Math.min(1,Math.max(.35,(dd-6)/45));DISK.forEach(m=>m.material.opacity=m.userData.op*fk);ctl.update();renderer.render(scene,cam);if(t-last>40){label();last=t}}
+  solar(t);sphOp(cam.position.distanceTo(ctl.target));sun.material.opacity=1-solOp*.8;const dd=cam.position.distanceTo(ctl.target),fk=Math.min(1,Math.max(.35,(dd-6)/45));DISK.forEach(m=>m.material.opacity=m.userData.op*fk*(1-.9*solOp));SPR.forEach(s=>{s.material.opacity=1-.96*solOp;s.visible=solOp<.99});ctl.update();renderer.render(scene,cam);if(t-last>40){label();last=t}}
 paint();VIEWS.mw();requestAnimationFrame(loop);
 }
 </script>
