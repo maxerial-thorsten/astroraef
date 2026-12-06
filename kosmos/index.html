@@ -677,11 +677,11 @@ $('q').addEventListener('change',e=>{const v=e.target.value.toLowerCase().trim()
 // Legende
 function drawLegend(){const n=OBJ.filter(o=>cap.has(o.id)).length;
   $('legend').innerHTML=GROUPS.map(([g,n2,ts])=>`<button class="chip" data-g="${g}" aria-pressed="${vis[g]}"><i style="background:${TYPES[ts[0]][1]}"></i>${n2}</button>`).join('')+
-  `<span class="chip" style="cursor:default"><i style="background:#8a8f99"></i>grau = noch nicht aufgenommen</span><button class="chip" id="galbtn">Unsere Bilder (${Object.keys(PICS).length+MORE.length})</button><button class="chip tourchip" id="tourbtn">▶ Reise starten</button>`}
+  `<span class="chip" style="cursor:default"><i style="background:#8a8f99"></i>grau = noch nicht aufgenommen</span><button class="chip" id="picbtn" aria-pressed="${showPics}">Fotos im Raum</button><button class="chip" id="galbtn">Unsere Bilder (${Object.keys(PICS).length+MORE.length})</button><button class="chip tourchip" id="tourbtn">▶ Reise starten</button>`}
 $('legend').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(b){vis[b.dataset.g]=!vis[b.dataset.g];paint()}});
 
 // Eigene Bilder schweben als Leuchtbild an ihrer Position im Raum
-const SPR=[];const TL=new THREE.TextureLoader(),VIG=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d'),g=x.createRadialGradient(64,64,20,64,64,64);g.addColorStop(0,'#fff');g.addColorStop(1,'#000');x.fillStyle=g;x.fillRect(0,0,128,128);return new THREE.CanvasTexture(c)})();
+const SPR=[];let showPics=true;try{showPics=localStorage.getItem('kosmos-pics')!=='0'}catch(e){}const TL=new THREE.TextureLoader(),VIG=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d'),g=x.createRadialGradient(64,64,20,64,64,64);g.addColorStop(0,'#fff');g.addColorStop(1,'#000');x.fillStyle=g;x.fillRect(0,0,128,128);return new THREE.CanvasTexture(c)})();
 for(const [f,[when,ids]] of Object.entries(PICS)){const o=OBJ.find(x=>x.id===ids[0]);
   TL.load('img/'+f+'.jpg',t0=>{const im=t0.image,cv=document.createElement('canvas');cv.width=im.width;cv.height=im.height;const cx2=cv.getContext('2d');cx2.drawImage(im,0,0);
     const id=cx2.getImageData(0,0,cv.width,cv.height),D=id.data;
@@ -695,7 +695,7 @@ for(const [f,[when,ids]] of Object.entries(PICS)){const o=OBJ.find(x=>x.id===ids
 const PIC1=Object.entries(PICS).map(([f,[when,ids]])=>OBJ.find(o=>o.id===ids[0]));
 $('strip').innerHTML=PIC1.map((o,i)=>`<button data-i="${i}"><img src="${IMG[o.id].src}" alt="" loading="lazy">${o.name||o.id}${IMG[o.id].list.length>1?' · '+IMG[o.id].list.length+' Bilder':''}</button>`).join('');
 $('strip').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(!b)return;const o=PIC1[+b.dataset.i];$('gal').classList.remove('open');select(o);frame(o)});
-document.addEventListener('click',e=>{if(e.target.id==='galbtn')$('gal').classList.toggle('open')});
+document.addEventListener('click',e=>{if(e.target.id==='picbtn'){showPics=!showPics;e.target.setAttribute('aria-pressed',showPics);try{localStorage.setItem('kosmos-pics',showPics?'1':'0')}catch(_){}}if(e.target.id==='galbtn')$('gal').classList.toggle('open')});
 $('cph').addEventListener('click',e=>{if(e.target.classList.contains('big')){$('lbi').src=e.target.src;$('lb').classList.add('open')}});
 $('lb').addEventListener('click',()=>$('lb').classList.remove('open'));
 addEventListener('keydown',e=>{if(e.key==='Escape'){$('lb').classList.remove('open');$('gal').classList.remove('open')}});
@@ -732,7 +732,7 @@ let last=0;
 function loop(t){requestAnimationFrame(loop);
   if(fly){const k=Math.min(1,(t-fly.t0)/fly.dur),e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;
     ctl.target.lerpVectors(fly.a,fly.b,e);const ea=1-Math.pow(1-k,3);cam.position.lerpVectors(fly.ca,fly.cb,ea);if(k>=1)fly=null}
-  solar(t);blackhole(t);if(BULGE)BULGE.material.opacity=1-bhOp;sphOp(cam.position.distanceTo(ctl.target));sun.material.opacity=1-solOp*.8;const dd=cam.position.distanceTo(ctl.target),fk=Math.min(1,Math.max(.35,(dd-6)/45));DISK.forEach(m=>m.material.opacity=m.userData.op*fk*(1-.9*solOp)*(1-.75*bhOp));SPR.forEach(s=>{s.material.opacity=1-.96*solOp;s.visible=solOp<.99});ctl.update();renderer.render(scene,cam);if(t-last>40){label();last=t}}
+  solar(t);blackhole(t);if(BULGE)BULGE.material.opacity=1-bhOp;sphOp(cam.position.distanceTo(ctl.target));sun.material.opacity=1-solOp*.8;const dd=cam.position.distanceTo(ctl.target),fk=Math.min(1,Math.max(.35,(dd-6)/45));DISK.forEach(m=>m.material.opacity=m.userData.op*fk*(1-.9*solOp)*(1-.75*bhOp));SPR.forEach(s=>{s.material.opacity=1-.96*solOp;s.visible=showPics&&solOp<.99});ctl.update();renderer.render(scene,cam);if(t-last>40){label();last=t}}
 paint();VIEWS.mw();requestAnimationFrame(loop);
 }
 </script>
