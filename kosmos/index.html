@@ -89,6 +89,14 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
 .sug i{width:10px;height:10px;border-radius:50%;flex:none}.sug span{flex:1;min-width:0}.sug small{color:var(--mute);font-size:12px;white-space:nowrap}
 .skychip{border-color:#ffd36b;color:#ffd36b}
 @media(max-width:700px){#sky{left:8px;right:8px;width:auto;top:auto;bottom:8px;max-height:62vh}}
+#plan{position:fixed;inset:0;z-index:8;background:#000;display:none}#plan.open{display:block}
+#pcv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+.pbar{position:absolute;left:0;right:0;top:0;padding:12px max(3vw,12px);display:flex;align-items:center;gap:10px;background:linear-gradient(#000c,#0000)}
+.pbar h2{margin:0;font-size:20px;flex:1}.pbar small{display:block;color:var(--mute);font-size:13px;font-weight:400}
+.pbot{position:absolute;left:0;right:0;bottom:0;padding:12px max(3vw,12px) 16px;background:linear-gradient(#0000,#000c);display:flex;align-items:center;gap:12px}
+.pbot b{font-size:22px;font-variant-numeric:tabular-nums;min-width:62px}.pbot input{flex:1;accent-color:var(--acc);height:40px}
+.pnote{display:block;position:absolute;right:max(3vw,12px);top:64px;font-size:12px;color:var(--mute);text-align:right;max-width:260px}
+#card{z-index:9}@media(max-width:700px){.pnote{display:none}.pbar h2{font-size:17px}}
 #tour{position:fixed;left:50%;transform:translateX(-50%);top:76px;width:min(520px,calc(100% - 16px));background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:10px 12px;backdrop-filter:blur(12px);display:none;align-items:center;gap:12px;z-index:6}
 #tour.open{display:flex}.tinfo{flex:1;display:flex;flex-direction:column;line-height:1.25;min-width:0}.tinfo b{font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tinfo span{font-size:13px;color:var(--mute)}
 .tbtns{display:flex;gap:6px}.tbtns .btn{flex:none;min-width:44px;padding:0 12px}.tourchip{background:var(--acc);color:#04101a;border-color:var(--acc);font-weight:700}
@@ -108,9 +116,14 @@ body.touring .top .seg,body.touring #q,body.touring .legend{opacity:.25;pointer-
 <p class="sub" style="text-align:center;margin:2px 0 0">Mitte = senkrecht über euch · Rand = Horizont · gelber Kreis = Vorschlag</p>
 <div class="trow"><b id="ttime"></b><input type="range" id="tslider" min="0" max="840" step="10" aria-label="Uhrzeit"></div>
 <div class="tband" id="tband"></div>
+<button class="btn main" id="planbtn" style="width:100%;margin:4px 0 6px">🔭 Blick von Räfis</button>
 <h3>Vorschläge für heute Nacht · noch nicht fotografiert</h3><div id="sugs"></div>
 <h3>Schon im Kasten und gut sichtbar</h3><div id="sugs2"></div>
 </aside>
+<div id="plan" role="dialog" aria-label="Blick von Räfis"><canvas id="pcv"></canvas>
+<div class="pbar"><h2>Blick von Räfis<small id="psub"></small></h2><button class="btn" id="pfit" style="flex:none;padding:0 14px">Zu unseren Bildern</button><button class="x" id="px" aria-label="Schliessen" style="position:static">×</button></div>
+<p class="pnote">Ziehen zum Umschauen, zoomen mit zwei Fingern oder Mausrad. Eure Fotos sind zur besseren Sicht vergrössert, die Sterne im Hintergrund nur angedeutet.</p>
+<div class="pbot"><b id="ptime"></b><input type="range" id="pslider" min="0" max="840" step="5" aria-label="Uhrzeit"></div></div>
 <div id="tour" role="region" aria-label="Reise"><div class="tinfo"><span id="tstep"></span><b id="tname"></b><span id="tdist"></span></div><div class="tbtns"><button class="btn" id="tprev" aria-label="Zurück">‹</button><button class="btn main" id="tnext">Weiter ›</button><button class="btn" id="tend" aria-label="Reise beenden">×</button></div></div>
 <div id="gal" role="dialog" aria-label="Unsere Bilder"><h3>Unsere Bilder</h3><div class="strip" id="strip"></div></div>
 
@@ -533,6 +546,16 @@ function paint(){OBJ.forEach((o,i)=>{const on=vis[grp(o.t)],c=new THREE.Color(ca
 const sunP=v3([-R_SUN,0,0]);
 const sun=new THREE.Sprite(new THREE.SpriteMaterial({map:DOT,color:0xffe6a0,depthTest:false,sizeAttenuation:false,transparent:true}));sun.scale.set(.05,.05,1);sun.position.copy(sunP);scene.add(sun);
 const ray=new THREE.Line(new THREE.BufferGeometry().setFromPoints([sunP,sunP]),new THREE.LineBasicMaterial({color:0x8fd0ff,transparent:true,opacity:.95,depthTest:false}));scene.add(ray);const MID=new THREE.Vector3();
+// Lichtlaufzeit: Puls von Objekt zur Erde und was damals auf der Erde los war
+const PULSE=new THREE.Sprite(new THREE.SpriteMaterial({map:DOT,color:0xbfe6ff,depthTest:false,sizeAttenuation:false,transparent:true}));PULSE.scale.set(.035,.035,1);PULSE.renderOrder=997;PULSE.visible=false;scene.add(PULSE);
+let pulseT0=0;
+function pulse(t){if(!sel){PULSE.visible=false;return}const k=((t-pulseT0)%4200)/3200;if(k>1){PULSE.visible=false;return}PULSE.visible=true;const e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;PULSE.position.lerpVectors(sel.pos,sunP,e);PULSE.material.opacity=Math.sin(Math.PI*Math.min(1,k*1.05))}
+const ERA=[[130,'Moderne Zeit: Eisenbahn, Elektrizität, Autos'],[330,'Aufklärung und Beginn der Industrialisierung'],[530,'Renaissance und grosse Entdeckungsreisen'],[1030,'Mittelalter: Burgen, Klöster, Kathedralen'],
+ [1600,'Frühmittelalter, Ende des Weströmischen Reichs'],[2530,'Antike: Griechen und Römer'],[5200,'Frühe Hochkulturen: Ägypten baut die Pyramiden'],[12000,'Ende der Eiszeit, die ersten Bauern'],
+ [45000,'Eiszeit: Mammuts und die ersten Höhlenmalereien'],[300000,'Steinzeit: Neandertaler leben in Europa'],[3e6,'Die ersten Menschen der Gattung Homo in Afrika'],[66e6,'Säugetiere erobern die Erde nach den Dinosauriern'],[1e9,'Zeit der Dinosaurier']];
+function lightInfo(ly){const y=2026-ly,when=ly<12000?(y>=0?'um das Jahr '+Math.round(y/10)*10:'um '+(Math.round(-y/100)*100).toLocaleString('de-CH')+' v. Chr.'):'vor '+fmt(ly).replace(' Lj',' Jahren');
+  return [when,ERA.find(([m])=>ly<m)[1]]}
+
 
 // Massstab: Kugeln um die Erde (bis 100 000 Lj echt, darüber gestaucht)
 const SPH=[[1e3,'1 000 Lj'],[1e4,'10 000 Lj'],[5e4,'50 000 Lj'],[1e6,'1 Mio. Lj'],[1e7,'10 Mio. Lj'],[1e8,'100 Mio. Lj']].map(([ly,n])=>{
@@ -668,6 +691,7 @@ function select(o){sel=o;curBody=null;if(!o){card.classList.remove('open');ray.g
   if(o.con)rows.push(['Sternbild',o.con],['Helligkeit',o.mag.toLocaleString('de-CH')+' mag'],['Scheinbare Grösse',o.size[0]===o.size[1]?am(o.size[0]):am(o.size[0])+' × '+am(o.size[1])],
     ['Echter Durchmesser','≈ '+(o.diam>=1000?Math.round(o.diam/1000).toLocaleString('de-CH')+' 000':Math.round(o.diam).toLocaleString('de-CH'))+' Lj']);
   if(o.t==='G'&&o.diam)rows.push(['Zum Vergleich','Milchstrasse ≈ 100 000 Lj']);
+  {const [w,e]=lightInfo(o.d);rows.splice(1,0,['Licht losgeflogen',w],['Auf der Erde damals',e])}
   $('cd').innerHTML=rows.map(r=>`<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('');
   $('cd').insertAdjacentHTML('beforeend',o.approx?'<dt></dt><dd style="font-size:12px;color:var(--mute)">Katalogwerte gerundet</dd>':'');
   $('ccap').textContent=cap.has(o.id)?'Markierung entfernen':'Als aufgenommen markieren';
@@ -677,6 +701,7 @@ function select(o){sel=o;curBody=null;if(!o){card.classList.remove('open');ray.g
   $('cph').innerHTML=im?`<img class="big" alt="${o.name||o.id}, Aufnahme AstroRaef"><span></span>${im.list.length>1?`<div class="thumbs">${im.list.map((p,i)=>`<button class="th" data-k="${i}" aria-label="Bild ${i+1}"><img src="${p.src}" alt=""></button>`).join('')}</div>`:''}`:cap.has(o.id)?'Als aufgenommen markiert.<br>Bild folgt.':'Noch kein eigenes Bild.';
   if(im){showPic(0);$('cph').onclick=e=>{const b=e.target.closest('.th');if(b){e.stopPropagation();showPic(+b.dataset.k)}}}
   $('ccap').style.display=im?'none':'';
+  pulseT0=performance.now();
   card.classList.toggle('mini',innerWidth<=700);$('cmore').textContent='Mehr anzeigen';
   card.classList.add('open');ray.geometry.setFromPoints([sunP,o.pos]);MID.copy(sunP).add(o.pos).multiplyScalar(.5);midL.el.textContent=fmt(o.d);paint();offs()}
 function showBody(b){select(null);curBody=b;$('cn').textContent=b.n;$('ci').textContent=b.t;
@@ -766,7 +791,7 @@ function night(){const now=new Date(),s=new Date(now);s.setHours(now.getHours()<
   const row=o=>`<button class="sug" data-id="${o.id}"><i style="background:${cap.has(o.id)?TYPES[o.t][1]:'#8a8f99'}"></i><span>${o.name||o.id}${o.name?` <small>${o.id}</small>`:''}</span><small>max ${Math.round(o.maxAlt)}° · ${hhmm(o.bestT)}</small></button>`;
   $('sugs').innerHTML=sug.map(row).join('')||'<p class="sub">Heute nichts Neues hoch genug.</p>';$('sugs2').innerHTML=old.map(row).join('');
   const start=NIGHT.ds?Math.max(NIGHT.ds.m,Math.min(NIGHT.de.m,Math.round((Date.now()-s)/6e5)*10)):300;$('tslider').value=start;skyAt(start)}
-function skyAt(m){skyT=new Date(T0.getTime()+m*6e4);$('ttime').textContent=hhmm(skyT);skyVis=new Set(OBJ.filter(o=>altaz(o.ra,o.dec,skyT)[0]>15).map(o=>o.id));drawSky();paint()}
+function skyAt(m){skyT=new Date(T0.getTime()+m*6e4);$('ttime').textContent=hhmm(skyT);skyVis=new Set(OBJ.filter(o=>altaz(o.ra,o.dec,skyT)[0]>15).map(o=>o.id));drawSky();paint();if(typeof pOn!=='undefined'&&pOn)pDraw()}
 function pr(alt,az){const r=(90-alt)/90*135;return [150-r*Math.sin(az*RAD),150-r*Math.cos(az*RAD)]}
 function drawSky(){const LBL=[];const sg=new Set([...$('sugs').querySelectorAll('[data-id]')].map(b=>b.dataset.id));let s='';
   s+=`<defs><radialGradient id="skyg"><stop offset="0" stop-color="#16223d"/><stop offset="1" stop-color="#0a0f1c"/></radialGradient></defs><circle cx="150" cy="150" r="135" fill="url(#skyg)" stroke="#3a4660"/>`;
@@ -788,6 +813,56 @@ function skyClose(){skyOn=false;$('sky').classList.remove('open');paint()}
 $('skyx').addEventListener('click',skyClose);
 document.addEventListener('click',e=>{if(e.target.id==='skybtn')skyOn&&$('sky').classList.contains('open')?skyClose():skyOpen()});
 
+// Blick von Räfis: Planetarium mit stereografischer Projektion
+const PCV=$('pcv'),PX=PCV.getContext('2d');let pAz=180,pAlt=35,pFov=90,pOn=false;
+const PIMG={};for(const [f,[when,ids]] of Object.entries(PICS)){const im=new Image();im.onload=()=>{const s=512/Math.max(im.width,im.height),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);
+  const x=c.getContext('2d');x.drawImage(im,0,0,c.width,c.height);const d=x.getImageData(0,0,c.width,c.height),D=d.data;for(let k=0;k<D.length;k+=4){const Y=(.3*D[k]+.59*D[k+1]+.11*D[k+2])/255;if(Y<=0)continue;const f=Math.pow(Math.max(0,(Y-.06)/.94),.8)*1.15/Y;D[k]*=f;D[k+1]*=f;D[k+2]*=f}x.putImageData(d,0,0);
+  x.globalCompositeOperation='destination-in';const g=x.createRadialGradient(c.width/2,c.height/2,Math.min(c.width,c.height)*.25,c.width/2,c.height/2,Math.max(c.width,c.height)*.55);g.addColorStop(0,'#000');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,c.width,c.height);PIMG[ids[0]]=c};im.src='img/'+f+'.jpg'}
+const PSTARS=(()=>{let s=7;const r=()=>(s=(s*16807)%2147483647)/2147483647;return Array.from({length:1400},()=>[r()*6.2832,Math.asin(2*r()-1),Math.pow(r(),3)])})();
+function vec(alt,az){alt*=RAD;az*=RAD;return [Math.cos(alt)*Math.sin(az),Math.sin(alt),Math.cos(alt)*Math.cos(az)]}
+function proj(alt,az,W,H){const v=vec(alt,az),ca=Math.cos(pAz*RAD),sa=Math.sin(pAz*RAD),ce=Math.cos(pAlt*RAD),se=Math.sin(pAlt*RAD);
+  const x1=v[0]*ca-v[2]*sa,z1=v[0]*sa+v[2]*ca,y2=v[1]*ce-z1*se,z2=v[1]*se+z1*ce;if(z2<-.2)return null;
+  const f=(Math.min(W,H)*.5)/Math.tan(pFov*RAD/4)/2*1.0,k=2*f/(1+z2);return [W/2+x1*k,H/2-y2*k,k]}
+function pDraw(){if(!pOn)return;const dpr=Math.min(devicePixelRatio,2),W=PCV.clientWidth,H=PCV.clientHeight;if(PCV.width!==W*dpr){PCV.width=W*dpr;PCV.height=H*dpr}
+  PX.setTransform(dpr,0,0,dpr,0,0);const sunA=altaz(...sunPos(skyT).eq,skyT)[0],tw=Math.min(1,Math.max(0,(sunA+15)/15));
+  const g=PX.createLinearGradient(0,0,0,H);g.addColorStop(0,`rgb(${4+40*tw},${7+70*tw},${16+120*tw})`);g.addColorStop(1,`rgb(${10+120*tw},${14+90*tw},${30+80*tw})`);PX.fillStyle=g;PX.fillRect(0,0,W,H);
+  const dark=1-tw;
+  PX.fillStyle='#fff';PSTARS.forEach(([ra,dec,m])=>{const [a,z]=altaz(ra,dec,skyT);if(a<0)return;const p=proj(a,z,W,H);if(!p)return;PX.globalAlpha=dark*(.25+.75*m);PX.fillRect(p[0],p[1],m>.6?1.6:1,m>.6?1.6:1)});
+  {let path=new Path2D(),last=null,kk=1;MWBAND.forEach(([ra,dec])=>{const [a,z]=altaz(ra,dec,skyT),p=a>-8?proj(a,z,W,H):null;if(p&&last&&Math.hypot(p[0]-last[0],p[1]-last[1])<W*.6){path.lineTo(p[0],p[1]);kk=p[2]}else if(p)path.moveTo(p[0],p[1]);last=p});
+    PX.lineCap='round';PX.lineJoin='round';[30,26,22,18,15,12,9,6,4].map(w=>[.022,w]).forEach(([al,w])=>{PX.strokeStyle=`rgba(200,210,235,${al*dark})`;PX.lineWidth=w*RAD*kk;PX.stroke(path)})}
+  const sg=new Set([...$('sugs').querySelectorAll('[data-id]')].map(b=>b.dataset.id)),lab=[];
+  OBJ.forEach(o=>{const [a,z]=altaz(o.ra,o.dec,skyT);if(a<-1)return;const p=proj(a,z,W,H);if(!p||p[0]<-200||p[0]>W+200||p[1]<-200||p[1]>H+200)return;o.pp=p;
+    const im=PIMG[o.id];if(im&&cap.has(o.id)&&showPics){const deg=Math.max(5,(o.size?o.size[0]/60:.3)*3.5),s=deg*RAD*p[2],ar=im.width/im.height,w=ar>=1?s:s*ar,h=ar>=1?s/ar:s;
+      PX.save();PX.globalCompositeOperation='lighter';PX.globalAlpha=.95*Math.min(1,dark+.3);PX.drawImage(im,p[0]-w/2,p[1]-h/2,w,h);PX.restore()}
+    const c=cap.has(o.id);PX.beginPath();PX.arc(p[0],p[1],c?3.5:2.2,0,7);PX.fillStyle=c?TYPES[o.t][1]:'#9aa3b2';PX.fill();
+    if(sg.has(o.id)){PX.beginPath();PX.arc(p[0],p[1],9,0,7);PX.strokeStyle='#ffd36b';PX.lineWidth=1.5;PX.stroke()}
+    if(c||sg.has(o.id)||pFov<45)lab.push([p[0]+8,p[1]+4,o.name||o.id,c?0:1])});
+  const mp=moonPos(skyT),[ma,mz]=altaz(...mp.eq,skyT),pm=ma>-1?proj(ma,mz,W,H):null;
+  if(pm){const r=Math.max(6,.5*RAD*pm[2]*3);PX.fillStyle='#2a2a30';PX.beginPath();PX.arc(pm[0],pm[1],r,0,7);PX.fill();PX.fillStyle='#ece6cf';PX.beginPath();PX.ellipse(pm[0],pm[1],r*Math.abs(2*mp.ill-1),r,0,0,7);PX.fill();
+    if(mp.ill>.5){PX.beginPath();PX.arc(pm[0],pm[1],r,0,7);PX.fill()}lab.push([pm[0]+r+6,pm[1]+4,'Mond '+Math.round(mp.ill*100)+' %',0])}
+  // Boden mit angedeuteter Bergkette
+  PX.beginPath();let first=true;for(let az=0;az<=360;az+=2){const hh=1.2+2.2*Math.abs(Math.sin(az*RAD*3.1))+1.4*Math.abs(Math.sin(az*RAD*7.3+1)),p=proj(hh,az,W,H);if(!p){first=true;continue}first?PX.moveTo(p[0],p[1]):PX.lineTo(p[0],p[1]);first=false}
+  const pd=proj(-89,pAz,W,H);if(pd)PX.lineTo(pd[0],pd[1]);PX.lineTo(W*2,H*3);PX.lineTo(-W,H*3);PX.closePath();PX.fillStyle=`rgb(${6+30*tw},${8+34*tw},${12+30*tw})`;PX.fill();
+  [['N',0],['NO',45],['O',90],['SO',135],['S',180],['SW',225],['W',270],['NW',315]].forEach(([n,az])=>{const p=proj(-3,az,W,H);if(!p)return;PX.fillStyle=n.length===1?'#ffd36b':'#8f9ab0';PX.font=`600 ${n.length===1?15:12}px 'Space Grotesk',sans-serif`;PX.textAlign='center';PX.fillText(n,p[0],p[1]+4)});
+  PX.textAlign='left';PX.font="500 12px 'Space Grotesk',sans-serif";const placed=[];lab.sort((a,b)=>a[3]-b[3]).forEach(([x,y,n])=>{const w=PX.measureText(n).width;if(placed.some(([px,py,pw])=>x<px+pw&&px<x+w&&Math.abs(py-y)<14))return;placed.push([x,y,w]);PX.fillStyle='rgba(0,0,0,.55)';PX.fillText(n,x+1,y+1);PX.fillStyle='#dfe6f2';PX.fillText(n,x,y)});
+  $('ptime').textContent=hhmm(skyT);$('psub').textContent=skyT.toLocaleDateString('de-CH',{weekday:'short',day:'numeric',month:'short'})+' · Blick nach '+['Norden','Nordosten','Osten','Südosten','Süden','Südwesten','Westen','Nordwesten'][Math.round(((pAz%360)+360)%360/45)%8]}
+let pPtr=new Map(),pPinch=0,pDown=null;
+PCV.addEventListener('pointerdown',e=>{PCV.setPointerCapture(e.pointerId);pPtr.set(e.pointerId,[e.clientX,e.clientY]);pDown=[e.clientX,e.clientY];if(pPtr.size===2){const [a,b]=[...pPtr.values()];pPinch=Math.hypot(a[0]-b[0],a[1]-b[1])}});
+PCV.addEventListener('pointermove',e=>{if(!pPtr.has(e.pointerId))return;const pr0=pPtr.get(e.pointerId);pPtr.set(e.pointerId,[e.clientX,e.clientY]);
+  if(pPtr.size===2){const [a,b]=[...pPtr.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pPinch){pFov=Math.min(140,Math.max(12,pFov*pPinch/d))}pPinch=d}
+  else{const s=pFov/PCV.clientHeight;pAz-= (e.clientX-pr0[0])*s;pAlt=Math.min(89,Math.max(-10,pAlt+(e.clientY-pr0[1])*s))}requestAnimationFrame(pDraw)});
+const pUp=e=>{pPtr.delete(e.pointerId);if(pPtr.size<2)pPinch=0;if(pDown&&Math.hypot(e.clientX-pDown[0],e.clientY-pDown[1])<6){let best=null,bd=24;OBJ.forEach(o=>{if(!o.pp)return;const d=Math.hypot(o.pp[0]-e.clientX,o.pp[1]-e.clientY);if(d<bd){bd=d;best=o}});if(best){select(best)}}pDown=null};
+PCV.addEventListener('pointerup',pUp);PCV.addEventListener('pointercancel',pUp);
+PCV.addEventListener('wheel',e=>{e.preventDefault();pFov=Math.min(140,Math.max(12,pFov*(e.deltaY>0?1.1:.9)));pDraw()},{passive:false});
+$('pslider').addEventListener('input',e=>{$('tslider').value=e.target.value;skyAt(+e.target.value);pDraw()});
+function pAim(){const vis=OBJ.filter(o=>cap.has(o.id)&&altaz(o.ra,o.dec,skyT)[0]>15).sort((a,b)=>altaz(b.ra,b.dec,skyT)[0]-altaz(a.ra,a.dec,skyT)[0]);
+  if(vis.length){const [a,z]=altaz(vis[0].ra,vis[0].dec,skyT);pAz=z;pAlt=Math.min(70,Math.max(15,a-10));pFov=80}else{pAz=180;pAlt=35;pFov=100}pDraw()}
+function planOpen(){if(!NIGHT)night();pOn=true;$('plan').classList.add('open');$('pslider').value=$('tslider').value;pAim()}
+$('pfit').addEventListener('click',pAim);
+$('px').addEventListener('click',()=>{pOn=false;$('plan').classList.remove('open')});
+addEventListener('resize',()=>pOn&&pDraw());
+document.addEventListener('click',e=>{if(e.target.id==='planbtn')planOpen()});
+
 // Antippen
 let down=null;
 renderer.domElement.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY]});
@@ -804,7 +879,7 @@ let last=0;
 function loop(t){requestAnimationFrame(loop);
   if(fly){const k=Math.min(1,(t-fly.t0)/fly.dur),e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;
     ctl.target.lerpVectors(fly.a,fly.b,e);const ea=1-Math.pow(1-k,3);cam.position.lerpVectors(fly.ca,fly.cb,ea);if(k>=1)fly=null}
-  solar(t);blackhole(t);if(BULGE)BULGE.material.opacity=1-bhOp;sphOp(cam.position.distanceTo(ctl.target));sun.material.opacity=1-solOp*.8;const dd=cam.position.distanceTo(ctl.target),fk=Math.min(1,Math.max(.35,(dd-6)/45));DISK.forEach(m=>m.material.opacity=m.userData.op*fk*(1-.9*solOp)*(1-.75*bhOp));SPR.forEach(s=>{s.material.opacity=1-.96*solOp;s.visible=showPics&&solOp<.99});ctl.update();renderer.render(scene,cam);if(t-last>40){label();last=t}}
+  solar(t);blackhole(t);pulse(t);if(BULGE)BULGE.material.opacity=1-bhOp;sphOp(cam.position.distanceTo(ctl.target));sun.material.opacity=1-solOp*.8;const dd=cam.position.distanceTo(ctl.target),fk=Math.min(1,Math.max(.35,(dd-6)/45));DISK.forEach(m=>m.material.opacity=m.userData.op*fk*(1-.9*solOp)*(1-.75*bhOp));SPR.forEach(s=>{s.material.opacity=1-.96*solOp;s.visible=showPics&&solOp<.99});ctl.update();renderer.render(scene,cam);if(t-last>40){label();last=t}}
 paint();VIEWS.mw();requestAnimationFrame(loop);
 }
 </script>
