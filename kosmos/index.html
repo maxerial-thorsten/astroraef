@@ -529,16 +529,30 @@ PL.forEach(([n,a,T,col],i)=>{const r=AU(a),pts=[];for(let k=0;k<=128;k++){const 
 const PG=new THREE.BufferGeometry(),PP=new Float32Array((PL.length+2)*3),PC=new Float32Array((PL.length+2)*3),PS=new Float32Array(PL.length+2);
 PL.forEach(([,,,col,sz],i)=>{const c=new THREE.Color(col);PC.set([c.r,c.g,c.b],i*3);PS[i]=sz});
 PC.set([1,.85,.45],PL.length*3);PS[PL.length]=18; // Sonne (von euch aufgenommen)
-PC.set([.75,.75,.75],(PL.length+1)*3);PS[PL.length+1]=3; // Mond
+PC.set([1,.95,.8],(PL.length+1)*3);PS[PL.length+1]=4; // Mond
 PG.setAttribute('position',new THREE.BufferAttribute(PP,3));PG.setAttribute('color',new THREE.BufferAttribute(PC,3));PG.setAttribute('size',new THREE.BufferAttribute(PS,1));
 const PM=new THREE.ShaderMaterial({uniforms:{pr:{value:renderer.getPixelRatio()},op:{value:0}},transparent:true,depthWrite:false,depthTest:false,
   vertexShader:'attribute float size;attribute vec3 color;varying vec3 vC;uniform float pr;void main(){vC=color;gl_PointSize=size*pr;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
   fragmentShader:'varying vec3 vC;uniform float op;void main(){float r=length(gl_PointCoord-.5);if(r>.5)discard;gl_FragColor=vec4(vC,op*smoothstep(.5,.3,r));}'});
 SOL.add(new THREE.Points(PG,PM));
-const PLW=PL.map(()=>new THREE.Vector3());let solOp=0;
+const PLW=PL.map(()=>new THREE.Vector3()),MOONW=new THREE.Vector3();let solOp=0;
+// Steckbriefe Sonnensystem; Bilder: eigene Aufnahmen (Homepage-Galerie)
+const BODY=[
+ {n:'Sonne',t:'Stern (Gelber Zwerg, G2V)',p:()=>sunP,img:['img/sonne.jpg','Weisslicht mit Sonnenfilter · März 2026'],r:[['Durchmesser','1 392 700 km'],['Masse','333 000 Erden'],['Oberfläche','≈ 5 500 °C'],['Licht bis zur Erde','8 min 20 s']]},
+ {n:'Merkur',t:'Gesteinsplanet',i:0,r:[['Abstand zur Sonne','0,39 AE'],['Durchmesser','4 879 km'],['Umlaufzeit','88 Tage'],['Monde','keine']]},
+ {n:'Venus',t:'Gesteinsplanet',i:1,r:[['Abstand zur Sonne','0,72 AE'],['Durchmesser','12 104 km'],['Umlaufzeit','225 Tage'],['Monde','keine']]},
+ {n:'Erde',t:'Gesteinsplanet · unser Zuhause',i:2,r:[['Abstand zur Sonne','1 AE = 150 Mio. km'],['Durchmesser','12 742 km'],['Umlaufzeit','365,25 Tage'],['Monde','1']]},
+ {n:'Mars',t:'Gesteinsplanet',i:3,r:[['Abstand zur Sonne','1,52 AE'],['Durchmesser','6 779 km'],['Umlaufzeit','687 Tage'],['Monde','2']]},
+ {n:'Jupiter',t:'Gasriese',i:4,img:['img/jupiter.jpg','Eine unserer ersten Aufnahmen · 27. Februar 2026'],r:[['Abstand zur Sonne','5,2 AE'],['Durchmesser','139 820 km'],['Umlaufzeit','11,9 Jahre'],['Monde','über 90, die vier grössten sieht man im Teleskop']]},
+ {n:'Saturn',t:'Gasriese mit Ringen',i:5,r:[['Abstand zur Sonne','9,6 AE'],['Durchmesser','116 460 km'],['Umlaufzeit','29,5 Jahre'],['Monde','über 140']]},
+ {n:'Uranus',t:'Eisriese',i:6,r:[['Abstand zur Sonne','19,2 AE'],['Durchmesser','50 724 km'],['Umlaufzeit','84 Jahre'],['Monde','über 25']]},
+ {n:'Neptun',t:'Eisriese',i:7,r:[['Abstand zur Sonne','30,1 AE'],['Durchmesser','49 244 km'],['Umlaufzeit','165 Jahre'],['Monde','16']]},
+ {n:'Mond',t:'Begleiter der Erde',p:()=>MOONW,img:['img/mond.jpg','Vollmond · März 2026'],r:[['Abstand zur Erde','384 400 km'],['Durchmesser','3 474 km'],['Umlauf','27,3 Tage'],['Licht bis zur Erde','1,3 s']]}];
+BODY.forEach(b=>{if(b.i!==undefined)b.p=()=>PLW[b.i]});
+let curBody=null;
 function solar(t){const yrs=t/1000/25;PL.forEach(([,a,T],i)=>{const ang0=i*1.7+yrs/T*6.2832,r=AU(a);PP.set([r*Math.cos(ang0),0,-r*Math.sin(ang0)],i*3)});
   const e=2*3;PP.set([PP[e]+.012*Math.cos(yrs*13.4*6.2832),0,PP[e+2]-.012*Math.sin(yrs*13.4*6.2832)],(PL.length+1)*3);
-  PG.attributes.position.needsUpdate=true;SOL.updateMatrixWorld();PL.forEach((_,i)=>PLW[i].set(PP[i*3],PP[i*3+1],PP[i*3+2]).applyMatrix4(SOL.matrixWorld));
+  PG.attributes.position.needsUpdate=true;SOL.updateMatrixWorld();PL.forEach((_,i)=>PLW[i].set(PP[i*3],PP[i*3+1],PP[i*3+2]).applyMatrix4(SOL.matrixWorld));const mi=(PL.length+1)*3;MOONW.set(PP[mi],PP[mi+1],PP[mi+2]).applyMatrix4(SOL.matrixWorld);
   const d=cam.position.distanceTo(sunP);solOp=Math.min(1,Math.max(0,(2.2-d)/1.2));PM.uniforms.op.value=solOp;SOLM.forEach(([m,o])=>m.opacity=o*solOp);SOL.visible=solOp>0}
 
 // Beschriftungen
@@ -574,7 +588,7 @@ document.querySelectorAll('[data-v]').forEach(b=>b.addEventListener('click',()=>
 // Info-Karte
 const card=document.getElementById('card'),$=id=>document.getElementById(id);
 const fmt=n=>n>=1e6?(n/1e6).toLocaleString('de-CH',{maximumFractionDigits:1})+' Mio. Lj':Math.round(n).toLocaleString('de-CH')+' Lj';
-function select(o){sel=o;if(!o){card.classList.remove('open');ray.geometry.setFromPoints([sunP,sunP]);paint();offs();return}
+function select(o){sel=o;curBody=null;if(!o){card.classList.remove('open');ray.geometry.setFromPoints([sunP,sunP]);paint();offs();return}
   $('cn').textContent=o.name||o.id;$('ci').textContent=(o.name?o.id+' · ':'')+TYPES[o.t][0];
   const am=v=>v>=60?(v/60).toLocaleString('de-CH',{maximumFractionDigits:1})+'°':v>=1?v.toLocaleString('de-CH',{maximumFractionDigits:1})+'′':Math.round(v*60)+'″';
   const rows=[['Entfernung von der Erde',fmt(o.d)]];
@@ -594,12 +608,17 @@ function select(o){sel=o;if(!o){card.classList.remove('open');ray.geometry.setFr
   $('ccap').style.display=im?'none':'';
   card.classList.toggle('mini',innerWidth<=700);$('cmore').textContent='Mehr anzeigen';
   card.classList.add('open');ray.geometry.setFromPoints([sunP,o.pos]);MID.copy(sunP).add(o.pos).multiplyScalar(.5);midL.el.textContent=fmt(o.d);paint();offs()}
+function showBody(b){select(null);curBody=b;$('cn').textContent=b.n;$('ci').textContent=b.t;
+  $('cd').innerHTML=b.r.map(r=>`<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('');
+  $('cph').className=b.img?'shot':'ph';$('cph').onclick=null;
+  $('cph').innerHTML=b.img?`<img class="big" src="${b.img[0]}" alt="${b.n}, Aufnahme AstroRaef"><span>AstroRaef · ${b.img[1]}</span>`:'Noch kein eigenes Bild.';
+  $('ccap').style.display='none';card.classList.toggle('mini',innerWidth<=700);card.classList.remove('full');$('cmore').textContent='Mehr anzeigen';card.classList.add('open');offs()}
 function frame(o){const span=sunP.distanceTo(o.pos),dir=cam.position.clone().sub(ctl.target).normalize();dir.y=Math.max(dir.y,.55);dir.normalize();goTo(MID,Math.max(span*1.25,2.5)*vfit()*(innerWidth<=700?1.25:1),dir)}
 function offs(){if(!card.classList.contains('open')){cam.clearViewOffset();return}
   if(innerWidth>700)cam.setViewOffset(innerWidth,innerHeight,(card.offsetWidth+24)/2,0,innerWidth,innerHeight);else cam.setViewOffset(innerWidth,innerHeight,0,card.offsetHeight/2-40,innerWidth,innerHeight)}
 $('cx').addEventListener('click',()=>select(null));
 $('cmore').addEventListener('click',()=>{const m=card.classList.toggle('mini');card.classList.toggle('full',!m);$('cmore').textContent=m?'Mehr anzeigen':'Weniger anzeigen';offs()});
-$('cfly').addEventListener('click',()=>{if(sel)goTo(sel.pos,sel.t==='G'?60:sel.gcd>R0?25:4)});
+$('cfly').addEventListener('click',()=>{if(!sel&&curBody){goTo(curBody.p().clone(),.12,null,1200);return}if(sel)goTo(sel.pos,sel.t==='G'?60:sel.gcd>R0?25:4)});
 $('ccap').addEventListener('click',()=>{if(!sel||IMG[sel.id])return;cap.has(sel.id)?cap.delete(sel.id):cap.add(sel.id);saveCap();select(sel)});
 
 // Suche
@@ -653,6 +672,7 @@ addEventListener('keydown',e=>{if(ti<0)return;if(e.key==='ArrowRight'||e.key==='
 let down=null;
 renderer.domElement.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY]});
 renderer.domElement.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>6)return;
+  if(solOp>.3){let bb=null,bd2=30;BODY.forEach(b=>{const s=scr(b.p());if(!s)return;const dd=Math.hypot(s[0]-e.clientX,s[1]-e.clientY);if(dd<bd2){bd2=dd;bb=b}});if(bb){showBody(bb);return}}
   let best=null,bd=28;OBJ.forEach(o=>{if(!vis[grp(o.t)])return;const s=scr(o.pos);if(!s)return;const dd=Math.hypot(s[0]-e.clientX,s[1]-e.clientY);if(dd<bd){bd=dd;best=o}});
   if(best){select(best);frame(best)}});
 
