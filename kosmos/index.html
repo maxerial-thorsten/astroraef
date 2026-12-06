@@ -677,7 +677,7 @@ $('q').addEventListener('change',e=>{const v=e.target.value.toLowerCase().trim()
 // Legende
 function drawLegend(){const n=OBJ.filter(o=>cap.has(o.id)).length;
   $('legend').innerHTML=GROUPS.map(([g,n2,ts])=>`<button class="chip" data-g="${g}" aria-pressed="${vis[g]}"><i style="background:${TYPES[ts[0]][1]}"></i>${n2}</button>`).join('')+
-  `<span class="chip" style="cursor:default"><i style="background:#8a8f99"></i>grau = noch nicht aufgenommen</span><button class="chip" id="picbtn" aria-pressed="${showPics}">Fotos im Raum</button><button class="chip" id="galbtn">Unsere Bilder (${Object.keys(PICS).length+MORE.length})</button><button class="chip tourchip" id="tourbtn">▶ Reise starten</button>`}
+  `<button class="chip" id="picbtn" aria-pressed="${showPics}">Fotos im Raum</button><button class="chip" id="galbtn">Unsere Bilder (${Object.keys(PICS).length+MORE.length})</button><button class="chip tourchip" id="tourbtn">▶ Reise starten</button>`}
 $('legend').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(b){vis[b.dataset.g]=!vis[b.dataset.g];paint()}});
 
 // Eigene Bilder schweben als Leuchtbild an ihrer Position im Raum
