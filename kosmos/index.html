@@ -429,7 +429,7 @@ function dot(){const c=document.createElement('canvas');c.width=c.height=64;cons
 const DOT=dot();
 
 // Milchstrasse: gemalte Scheibe (Draufsicht) plus 3D-Sterne für Tiefe
-const DISK=[];const ARMS=[[33.5,1],[21.5,.55],[16,1],[12,.5]],PITCH=Math.tan(12*Math.PI/180),BAR=-27*Math.PI/180;
+const DISK=[];let BULGE=null;const ARMS=[[33.5,1],[21.5,.55],[16,1],[12,.5]],PITCH=Math.tan(12*Math.PI/180),BAR=-27*Math.PI/180;
 (function(){
   const S=innerWidth<700?1024:1536,SPAN=120,cv=document.createElement('canvas');cv.width=cv.height=S;const c=cv.getContext('2d'),im=c.createImageData(S,S),D=im.data;
   const NG=200,NZ=new Float32Array(NG*NG);for(let i=0;i<NZ.length;i++)NZ[i]=Math.random();
@@ -473,7 +473,7 @@ const DISK=[];const ARMS=[[33.5,1],[21.5,.55],[16,1],[12,.5]],PITCH=Math.tan(12*
   // Bulge-Glühen (wirkt auch von der Seite)
   const gc=document.createElement('canvas');gc.width=gc.height=128;const gx=gc.getContext('2d'),gg=gx.createRadialGradient(64,64,0,64,64,64);
   gg.addColorStop(0,'rgba(255,255,255,.22)');gg.addColorStop(.3,'rgba(220,220,220,.1)');gg.addColorStop(1,'rgba(0,0,0,0)');gx.fillStyle=gg;gx.fillRect(0,0,128,128);
-  const bs=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(gc),blending:THREE.AdditiveBlending,depthWrite:false,transparent:true}));bs.scale.set(16,11,1);scene.add(bs);
+  const bs=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(gc),blending:THREE.AdditiveBlending,depthWrite:false,transparent:true}));bs.scale.set(16,11,1);scene.add(bs);BULGE=bs;
   // 3D-Sterne: geben der Scheibe Dicke, wenn man von der Seite schaut
   const N=innerWidth<700?14000:26000,P=new Float32Array(N*3),C=new Float32Array(N*3),g=()=>(Math.random()+Math.random()+Math.random()-1.5)/1.5;
   for(let i=0;i<N;i++){let x,y,z,col;const u=Math.random();
@@ -555,9 +555,54 @@ function solar(t){const yrs=t/1000/25;PL.forEach(([,a,T],i)=>{const ang0=i*1.7+y
   PG.attributes.position.needsUpdate=true;SOL.updateMatrixWorld();PL.forEach((_,i)=>PLW[i].set(PP[i*3],PP[i*3+1],PP[i*3+2]).applyMatrix4(SOL.matrixWorld));const mi=(PL.length+1)*3;MOONW.set(PP[mi],PP[mi+1],PP[mi+2]).applyMatrix4(SOL.matrixWorld);
   const d=cam.position.distanceTo(sunP);solOp=Math.min(1,Math.max(0,(2.2-d)/1.2));PM.uniforms.op.value=solOp;SOLM.forEach(([m,o])=>m.opacity=o*solOp);SOL.visible=solOp>0}
 
+// Schwarzes Loch Sagittarius A*: erscheint beim Heranzoomen ans Zentrum (Raymarching mit Lichtablenkung, nicht massstäblich)
+const BHR=1.3,BHL=15;
+const BHM=new THREE.ShaderMaterial({transparent:true,depthWrite:false,depthTest:false,side:THREE.BackSide,
+  uniforms:{cam:{value:new THREE.Vector3()},time:{value:0},op:{value:0}},
+  vertexShader:'varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader:`precision highp float;varying vec3 vP;uniform vec3 cam;uniform float time;uniform float op;
+  float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}
+  float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
+  void main(){
+    vec3 ro=cam,rd=normalize(vP-cam);float R=${BHL.toFixed(1)};
+    float b=dot(ro,rd),c=dot(ro,ro)-R*R,d=b*b-c;if(d<0.){discard;}
+    float t0=max(0.,-b-sqrt(d));vec3 p=ro+rd*t0,v=rd;
+    vec3 hv=cross(p,v);float h2=dot(hv,hv);
+    vec3 col=vec3(0.);float a=0.;
+    for(int i=0;i<320;i++){
+      float r=length(p);
+      if(r<1.){col+=vec3(0.)*(1.-a);a=1.;break;}
+      float dt=clamp(.06*r,.02,.6);
+      vec3 acc=-1.5*h2*p/pow(r,5.);
+      vec3 pn=p+v*dt;v+=acc*dt;v=normalize(v);
+      if(p.y*pn.y<0.){vec3 q=mix(p,pn,p.y/(p.y-pn.y));float rq=length(q.xz);
+        if(rq>2.6&&rq<9.){float ang=atan(q.z,q.x);
+          float sw=n(vec2(rq*3.,ang*4.+time*1.2/sqrt(rq)))*.6+n(vec2(rq*9.,ang*9.-time*.8))*.4;
+          vec3 vd=normalize(vec3(-q.z,0.,q.x))*sqrt(.5/rq);
+          float g=1./(1.-dot(vd,-v)*1.6);g=clamp(g,.3,3.);
+          float tmp=pow(2.6/rq,1.4);
+          vec3 dc=mix(vec3(1.,.35,.08),vec3(1.,.85,.55),tmp)*tmp*(.5+sw)*pow(g,2.5)*1.6;
+          float fe=smoothstep(2.6,3.2,rq)*smoothstep(9.,6.,rq);
+          float al=.85*fe;col+=dc*al*(1.-a);a+=al*(1.-a);if(a>.98)break;}}
+      p=pn;
+      float ph=exp(-pow((r-1.5)*5.,2.))*.006;col+=vec3(1.,.8,.5)*ph*(1.-a);
+      if(r>R+.5&&dot(p,v)>0.)break;
+    }
+    gl_FragColor=vec4(col,a)*op;
+    if(gl_FragColor.a<.003)discard;
+  }`});
+const BH=new THREE.Mesh(new THREE.SphereGeometry(BHL,48,24),BHM);BH.scale.setScalar(BHR/BHL);BH.rotation.set(.35,0,.15);BH.renderOrder=999;scene.add(BH);
+let bhOp=0;const BHC=new THREE.Vector3();
+const BHDIR=()=>new THREE.Vector3(1,.13,.25).applyEuler(BH.rotation).normalize();
+function blackhole(t){bhOp=Math.min(1,Math.max(0,(4.5-cam.position.length())/2.2));BH.visible=bhOp>0;BHM.uniforms.op.value=bhOp;BHM.uniforms.time.value=t/1000;
+  if(bhOp>0){BH.updateMatrixWorld();BHC.copy(cam.position);BH.worldToLocal(BHC);BHM.uniforms.cam.value.copy(BHC)}}
+const SGR={n:'Sagittarius A*',t:'Supermassereiches Schwarzes Loch im Zentrum der Milchstrasse',p:()=>new THREE.Vector3(0,0,0),fd:2.6,
+  note:'Simulation: Das Licht der heissen Gasscheibe wird um das Loch herum gekrümmt, deshalb sieht man die Scheibe auch über und unter dem Loch. Grösse nicht massstäblich.',
+  r:[['Masse','≈ 4 Mio. Sonnenmassen'],['Entfernung von der Erde','≈ 26 700 Lj'],['Ereignishorizont','≈ 24 Mio. km Durchmesser'],['Zum Vergleich','passt in die Merkurbahn'],['Erstes Foto','Event Horizon Telescope, 2022']]};
+
 // Beschriftungen
 const LB=document.getElementById('labels');
-const fixed=[{n:'Erde',p:sunP,c:'lb big',v:()=>solOp<.3},{n:'Zentrum (Sgr A*)',p:new THREE.Vector3(0,0,0),c:'lb'},{n:'Virgo-Haufen',p:OBJ.find(o=>o.id==='M87').pos.clone().add(new THREE.Vector3(0,-30,0)),c:'lb',far:1}]
+const fixed=[{n:'Erde',p:sunP,c:'lb big',v:()=>solOp<.3},{n:'Zentrum · Schwarzes Loch Sgr A*',p:new THREE.Vector3(0,0,0),c:'lb',v:()=>bhOp<.3},{n:'Virgo-Haufen',p:OBJ.find(o=>o.id==='M87').pos.clone().add(new THREE.Vector3(0,-30,0)),c:'lb',far:1}]
   .concat(SPH.map(s=>({n:s.n,p:s.lp,c:'lb shell',v:()=>s.op>.25})))
   .concat([{n:'',p:MID,c:'lb dist',v:()=>!!sel}]).concat([{n:'Sonne',p:sunP,c:'lb big',v:()=>solOp>.3}]).concat(PL.map(([n],i)=>({n,p:PLW[i],c:i===2?'lb big':'lb',v:()=>solOp>.3})))
   .concat([{n:'Sonnensystem · Bahnen nicht massstäblich zum Rest',p:sunP.clone().add(new THREE.Vector3(0,-.45,0)),c:'lb shell',v:()=>solOp>.6}]);
@@ -611,19 +656,19 @@ function select(o){sel=o;curBody=null;if(!o){card.classList.remove('open');ray.g
 function showBody(b){select(null);curBody=b;$('cn').textContent=b.n;$('ci').textContent=b.t;
   $('cd').innerHTML=b.r.map(r=>`<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('');
   $('cph').className=b.img?'shot':'ph';$('cph').onclick=null;
-  $('cph').innerHTML=b.img?`<img class="big" src="${b.img[0]}" alt="${b.n}, Aufnahme AstroRaef"><span>AstroRaef · ${b.img[1]}</span>`:'Noch kein eigenes Bild.';
+  $('cph').innerHTML=b.img?`<img class="big" src="${b.img[0]}" alt="${b.n}, Aufnahme AstroRaef"><span>AstroRaef · ${b.img[1]}</span>`:(b.note||'Noch kein eigenes Bild.');
   $('ccap').style.display='none';card.classList.toggle('mini',innerWidth<=700);card.classList.remove('full');$('cmore').textContent='Mehr anzeigen';card.classList.add('open');offs()}
 function frame(o){const span=sunP.distanceTo(o.pos),dir=cam.position.clone().sub(ctl.target).normalize();dir.y=Math.max(dir.y,.55);dir.normalize();goTo(MID,Math.max(span*1.25,2.5)*vfit()*(innerWidth<=700?1.25:1),dir)}
 function offs(){if(!card.classList.contains('open')){cam.clearViewOffset();return}
   if(innerWidth>700)cam.setViewOffset(innerWidth,innerHeight,(card.offsetWidth+24)/2,0,innerWidth,innerHeight);else cam.setViewOffset(innerWidth,innerHeight,0,card.offsetHeight/2-40,innerWidth,innerHeight)}
 $('cx').addEventListener('click',()=>select(null));
 $('cmore').addEventListener('click',()=>{const m=card.classList.toggle('mini');card.classList.toggle('full',!m);$('cmore').textContent=m?'Mehr anzeigen':'Weniger anzeigen';offs()});
-$('cfly').addEventListener('click',()=>{if(!sel&&curBody){goTo(curBody.p().clone(),.12,null,1200);return}if(sel)goTo(sel.pos,sel.t==='G'?60:sel.gcd>R0?25:4)});
+$('cfly').addEventListener('click',()=>{if(!sel&&curBody){goTo(curBody.p().clone(),curBody.fd||.12,curBody===SGR?BHDIR():null,1200);return}if(sel)goTo(sel.pos,sel.t==='G'?60:sel.gcd>R0?25:4)});
 $('ccap').addEventListener('click',()=>{if(!sel||IMG[sel.id])return;cap.has(sel.id)?cap.delete(sel.id):cap.add(sel.id);saveCap();select(sel)});
 
 // Suche
-$('objs').innerHTML=OBJ.map(o=>`<option value="${o.id}${o.name?' – '+o.name:''}">`).join('');
-$('q').addEventListener('change',e=>{const v=e.target.value.toLowerCase().trim();const o=OBJ.find(o=>(o.id+' – '+o.name).toLowerCase()===v)||OBJ.find(o=>o.id.toLowerCase()===v.replace(/\s/g,'').replace('ngc','ngc ').replace('ic','ic '))||OBJ.find(o=>(o.id+' '+o.name).toLowerCase().includes(v));
+$('objs').innerHTML='<option value="Sgr A* – Schwarzes Loch">'+OBJ.map(o=>`<option value="${o.id}${o.name?' – '+o.name:''}">`).join('');
+$('q').addEventListener('change',e=>{const v=e.target.value.toLowerCase().trim();if(/sgr|sagittarius a|zentrum|schwarz/.test(v)){showBody(SGR);goTo(new THREE.Vector3(),2.6*vfit(),BHDIR(),2600);e.target.blur();return}const o=OBJ.find(o=>(o.id+' – '+o.name).toLowerCase()===v)||OBJ.find(o=>o.id.toLowerCase()===v.replace(/\s/g,'').replace('ngc','ngc ').replace('ic','ic '))||OBJ.find(o=>(o.id+' '+o.name).toLowerCase().includes(v));
   if(o){select(o);frame(o);e.target.blur()}});
 
 // Legende
@@ -672,6 +717,7 @@ addEventListener('keydown',e=>{if(ti<0)return;if(e.key==='ArrowRight'||e.key==='
 let down=null;
 renderer.domElement.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY]});
 renderer.domElement.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>6)return;
+  {const s=scr(new THREE.Vector3());if(s&&Math.hypot(s[0]-e.clientX,s[1]-e.clientY)<(bhOp>.2?90:22)){showBody(SGR);goTo(new THREE.Vector3(),2.6*vfit(),BHDIR(),2600);return}}
   if(solOp>.3){let bb=null,bd2=30;BODY.forEach(b=>{const s=scr(b.p());if(!s)return;const dd=Math.hypot(s[0]-e.clientX,s[1]-e.clientY);if(dd<bd2){bd2=dd;bb=b}});if(bb){showBody(bb);return}}
   let best=null,bd=28;OBJ.forEach(o=>{if(!vis[grp(o.t)])return;const s=scr(o.pos);if(!s)return;const dd=Math.hypot(s[0]-e.clientX,s[1]-e.clientY);if(dd<bd){bd=dd;best=o}});
   if(best){select(best);frame(best)}});
@@ -683,7 +729,7 @@ let last=0;
 function loop(t){requestAnimationFrame(loop);
   if(fly){const k=Math.min(1,(t-fly.t0)/fly.dur),e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;
     ctl.target.lerpVectors(fly.a,fly.b,e);const ea=1-Math.pow(1-k,3);cam.position.lerpVectors(fly.ca,fly.cb,ea);if(k>=1)fly=null}
-  solar(t);sphOp(cam.position.distanceTo(ctl.target));sun.material.opacity=1-solOp*.8;const dd=cam.position.distanceTo(ctl.target),fk=Math.min(1,Math.max(.35,(dd-6)/45));DISK.forEach(m=>m.material.opacity=m.userData.op*fk*(1-.9*solOp));SPR.forEach(s=>{s.material.opacity=1-.96*solOp;s.visible=solOp<.99});ctl.update();renderer.render(scene,cam);if(t-last>40){label();last=t}}
+  solar(t);blackhole(t);if(BULGE)BULGE.material.opacity=1-bhOp;sphOp(cam.position.distanceTo(ctl.target));sun.material.opacity=1-solOp*.8;const dd=cam.position.distanceTo(ctl.target),fk=Math.min(1,Math.max(.35,(dd-6)/45));DISK.forEach(m=>m.material.opacity=m.userData.op*fk*(1-.9*solOp)*(1-.75*bhOp));SPR.forEach(s=>{s.material.opacity=1-.96*solOp;s.visible=solOp<.99});ctl.update();renderer.render(scene,cam);if(t-last>40){label();last=t}}
 paint();VIEWS.mw();requestAnimationFrame(loop);
 }
 </script>
