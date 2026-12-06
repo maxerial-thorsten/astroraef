@@ -76,6 +76,19 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
 .shot img.big{max-height:280px;object-fit:contain;width:100%;border-radius:12px;display:block;cursor:zoom-in;background:#000;}.shot span{display:block;font-size:13px;color:var(--mute);margin-top:6px}
 #lb{position:fixed;inset:0;background:rgba(0,0,0,.94);display:none;align-items:center;justify-content:center;z-index:20;padding:12px}#lb.open{display:flex}#lb img{max-width:100%;max-height:100%;object-fit:contain}
 #lbx{position:absolute;right:10px;top:10px;width:48px;height:48px;border:0;border-radius:50%;background:rgba(255,255,255,.15);color:#fff;font-size:26px;cursor:pointer}
+#sky{position:fixed;left:max(3vw,12px);top:76px;width:340px;max-height:calc(100% - 180px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;backdrop-filter:blur(12px);display:none;z-index:5}
+#sky.open{display:block}#sky h2{margin:0;font-size:22px;line-height:1.1;padding-right:40px}#sky .sub{color:var(--mute);font-size:13px;margin:4px 0 10px}
+#sky .x{position:absolute;right:8px;top:8px}
+#skysvg{width:100%;height:auto;display:block;touch-action:manipulation}
+#skysvg .o{cursor:pointer}#skysvg text{font:500 11px 'Space Grotesk',sans-serif;fill:#9aa6b8}
+.trow{display:flex;align-items:center;gap:10px;margin:6px 0 4px}.trow b{font-size:22px;font-variant-numeric:tabular-nums;min-width:62px}.trow input{flex:1;accent-color:var(--acc);height:40px}
+.tband{height:6px;border-radius:4px;margin:0 0 10px 72px;background:#333}
+.cond{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:4px 0 12px}.cond div{background:rgba(255,255,255,.05);border-radius:10px;padding:8px 10px;font-size:13px;color:var(--mute)}.cond b{display:block;color:var(--ink);font-size:15px}
+#sky h3{font-size:14px;margin:10px 0 6px;color:var(--mute);font-weight:500}
+.sug{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;border:0;border-top:1px solid var(--line);background:none;color:var(--ink);font:500 15px 'Space Grotesk',sans-serif;text-align:left;padding:6px 2px;cursor:pointer}
+.sug i{width:10px;height:10px;border-radius:50%;flex:none}.sug span{flex:1;min-width:0}.sug small{color:var(--mute);font-size:12px;white-space:nowrap}
+.skychip{border-color:#ffd36b;color:#ffd36b}
+@media(max-width:700px){#sky{left:8px;right:8px;width:auto;top:auto;bottom:8px;max-height:62vh}}
 #tour{position:fixed;left:50%;transform:translateX(-50%);top:76px;width:min(520px,calc(100% - 16px));background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:10px 12px;backdrop-filter:blur(12px);display:none;align-items:center;gap:12px;z-index:6}
 #tour.open{display:flex}.tinfo{flex:1;display:flex;flex-direction:column;line-height:1.25;min-width:0}.tinfo b{font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tinfo span{font-size:13px;color:var(--mute)}
 .tbtns{display:flex;gap:6px}.tbtns .btn{flex:none;min-width:44px;padding:0 12px}.tourchip{background:var(--acc);color:#04101a;border-color:var(--acc);font-weight:700}
@@ -88,6 +101,16 @@ body.touring .top .seg,body.touring #q,body.touring .legend{opacity:.25;pointer-
 .strip img{width:132px;height:96px;object-fit:cover;border-radius:10px;display:block;margin-bottom:4px}
 </style>
 <div id="lb" role="dialog" aria-label="Bild gross"><img id="lbi" alt=""><button id="lbx" aria-label="Schliessen">×</button></div>
+<aside id="sky" aria-label="Heute über Räfis"><button class="x" id="skyx" aria-label="Schliessen">×</button>
+<h2>Heute über Räfis</h2><p class="sub" id="skysub"></p>
+<div class="cond"><div>Dunkel<b id="cdark"></b></div><div>Mond<b id="cmoon"></b></div></div>
+<svg id="skysvg" viewBox="0 0 300 300" role="img" aria-label="Himmelskarte über Räfis"></svg>
+<p class="sub" style="text-align:center;margin:2px 0 0">Mitte = senkrecht über euch · Rand = Horizont · gelber Kreis = Vorschlag</p>
+<div class="trow"><b id="ttime"></b><input type="range" id="tslider" min="0" max="840" step="10" aria-label="Uhrzeit"></div>
+<div class="tband" id="tband"></div>
+<h3>Vorschläge für heute Nacht · noch nicht fotografiert</h3><div id="sugs"></div>
+<h3>Schon im Kasten und gut sichtbar</h3><div id="sugs2"></div>
+</aside>
 <div id="tour" role="region" aria-label="Reise"><div class="tinfo"><span id="tstep"></span><b id="tname"></b><span id="tdist"></span></div><div class="tbtns"><button class="btn" id="tprev" aria-label="Zurück">‹</button><button class="btn main" id="tnext">Weiter ›</button><button class="btn" id="tend" aria-label="Reise beenden">×</button></div></div>
 <div id="gal" role="dialog" aria-label="Unsere Bilder"><h3>Unsere Bilder</h3><div class="strip" id="strip"></div></div>
 
@@ -268,7 +291,7 @@ function mapR(ly){const r=ly/1000;return r<=R0?r:R0+K*Math.log10(r/R0)}
 
 const OBJ=RAW.split('\n').map(l=>{const [id,name,t,d,ra,dec]=l.split('|');const g=gal(ang(ra,1),ang(dec,0)),dk=+d/1000;
   const real=[-R_SUN+dk*g[0],dk*g[1],dk*g[2]],gcd=Math.hypot(...real);
-  return {id,name,t,d:+d,real,gcd,pos:v3(map(real)),inMW:gcd<R0&&t!=='G'}});
+  return {id,name,t,d:+d,real,gcd,pos:v3(map(real)),inMW:gcd<R0&&t!=='G',ra:ang(ra,1),dec:ang(dec,0)}});
 
 // Katalogwerte: Sternbild, Helligkeit (mag), scheinbare Grösse in Bogenminuten. Messier: Wikipedia-Liste; mit ~ markiert: Näherungswerte
 const INFO=`M1|Taurus|8.4|7|4.8
@@ -503,7 +526,7 @@ const OM=new THREE.ShaderMaterial({uniforms:{pr:{value:renderer.getPixelRatio()}
 scene.add(new THREE.Points(OG,OM));
 let sel=null;
 function paint(){OBJ.forEach((o,i)=>{const on=vis[grp(o.t)],c=new THREE.Color(cap.has(o.id)?TYPES[o.t][1]:'#8a8f99');
-  OC.set(on?[c.r,c.g,c.b]:[0,0,0],i*3);OS[i]=!on?0:(o===sel?24:cap.has(o.id)?(IMG[o.id]&&o.t==='G'?11:o.t==='G'?20:15):o.t==='G'?13:7)});
+  const up=!skyOn||skyVis.has(o.id),k=up?1:.18;OC.set(on?[c.r*k,c.g*k,c.b*k]:[0,0,0],i*3);OS[i]=!on?0:(skyOn&&up&&!cap.has(o.id)?11:0)||(o===sel?24:cap.has(o.id)?(IMG[o.id]&&o.t==='G'?11:o.t==='G'?20:15):o.t==='G'?13:7)});
   OG.attributes.color.needsUpdate=OG.attributes.size.needsUpdate=true;drawLegend();label()}
 
 // Sonne und Zentrum
@@ -621,7 +644,7 @@ function label(){
   fixed.forEach(f=>{const s=scr(f.p);show(f.el,s,s&&(!f.far||d>150)&&(!f.v||f.v())&&fit(s[0],s[1],f.n.length*7))});
   const list=OBJ.map(o=>{const od=cam.position.distanceTo(o.pos);return {o,od,pr:(o===sel?0:cap.has(o.id)?1:o.name?2:3)}}).sort((a,b)=>a.pr-b.pr||a.od-b.od);
   for(const {o,od,pr} of list){const s=vis[grp(o.t)]?scr(o.pos):null;
-    const want=o===sel||(pr<3&&od<d*1.3)||(pr===3&&od<d*.35);
+    const want=(o===sel||(pr<3&&od<d*1.3)||(pr===3&&od<d*.35))&&(!skyOn||skyVis.has(o.id)||o===sel);
     o.el.className='lb'+(o===sel?' on':'');show(o.el,s,s&&want&&fit(s[0],s[1],o.el.textContent.length*7))}
 }
 
@@ -677,7 +700,7 @@ $('q').addEventListener('change',e=>{const v=e.target.value.toLowerCase().trim()
 // Legende
 function drawLegend(){const n=OBJ.filter(o=>cap.has(o.id)).length;
   $('legend').innerHTML=GROUPS.map(([g,n2,ts])=>`<button class="chip" data-g="${g}" aria-pressed="${vis[g]}"><i style="background:${TYPES[ts[0]][1]}"></i>${n2}</button>`).join('')+
-  `<button class="chip" id="picbtn" aria-pressed="${showPics}">Fotos im Raum</button><button class="chip" id="galbtn">Unsere Bilder (${Object.keys(PICS).length+MORE.length})</button><button class="chip tourchip" id="tourbtn">▶ Reise starten</button>`}
+  `<button class="chip skychip" id="skybtn" aria-pressed="${typeof skyOn!=='undefined'&&skyOn}">☾ Heute über Räfis</button><button class="chip" id="picbtn" aria-pressed="${showPics}">Fotos im Raum</button><button class="chip" id="galbtn">Unsere Bilder (${Object.keys(PICS).length+MORE.length})</button><button class="chip tourchip" id="tourbtn">▶ Reise starten</button>`}
 $('legend').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(b){vis[b.dataset.g]=!vis[b.dataset.g];paint()}});
 
 // Eigene Bilder schweben als Leuchtbild an ihrer Position im Raum
@@ -715,6 +738,55 @@ $('tnext').addEventListener('click',()=>tourGo(ti>=TOUR.length?0:ti+1));
 $('tprev').addEventListener('click',()=>tourGo(ti-1));
 $('tend').addEventListener('click',tourEnd);
 addEventListener('keydown',e=>{if(ti<0)return;if(e.key==='ArrowRight'||e.key===' '){e.preventDefault();tourGo(ti>=TOUR.length?0:ti+1)}if(e.key==='ArrowLeft')tourGo(ti-1);if(e.key==='Escape')tourEnd()});
+
+// Heute über Räfis: Höhe über dem Horizont für eine Nacht, Sonne und Mond nach Näherungsformeln
+const LAT=47.16*Math.PI/180,LON=9.48,RAD=Math.PI/180;
+const jd=d=>d.getTime()/864e5+2440587.5;
+function lst(d){return ((280.46061837+360.98564736629*(jd(d)-2451545)+LON)%360+360)%360*RAD}
+function altaz(ra,dec,d){const H=lst(d)-ra,sa=Math.sin(LAT)*Math.sin(dec)+Math.cos(LAT)*Math.cos(dec)*Math.cos(H),alt=Math.asin(sa);
+  const az=Math.atan2(-Math.sin(H)*Math.cos(dec),Math.cos(LAT)*Math.sin(dec)-Math.sin(LAT)*Math.cos(dec)*Math.cos(H));return [alt/RAD,(az/RAD+360)%360]}
+function eq(lam,beta,n){const e=(23.439-4e-7*n)*RAD;return [Math.atan2(Math.sin(lam)*Math.cos(e)-Math.tan(beta)*Math.sin(e),Math.cos(lam)),Math.asin(Math.sin(beta)*Math.cos(e)+Math.cos(beta)*Math.sin(e)*Math.sin(lam))]}
+function sunPos(d){const n=jd(d)-2451545,L=280.46+.9856474*n,g=(357.528+.9856003*n)*RAD,lam=(L+1.915*Math.sin(g)+.02*Math.sin(2*g))*RAD;return {lam,eq:eq(lam,0,n)}}
+function moonPos(d){const n=jd(d)-2451545,L=(218.316+13.176396*n)*RAD,M=(134.963+13.064993*n)*RAD,F=(93.272+13.22935*n)*RAD,lam=L+6.289*RAD*Math.sin(M),b=5.128*RAD*Math.sin(F);
+  const s=sunPos(d),el=Math.acos(Math.cos(b)*Math.cos(lam-s.lam));return {eq:eq(lam,b,n),ill:(1-Math.cos(el))/2}}
+const EQG=[[-.0548755604,-.8734370902,-.4838350155],[.4941094279,-.44482963,.7469822445],[-.867666149,-.1980763734,.4559837762]];
+const MWBAND=Array.from({length:73},(_,k)=>{const l=k*5*RAD,g=[Math.cos(l),Math.sin(l),0],x=EQG[0][0]*g[0]+EQG[1][0]*g[1],y=EQG[0][1]*g[0]+EQG[1][1]*g[1],z=EQG[0][2]*g[0]+EQG[1][2]*g[1];return [Math.atan2(y,x),Math.asin(z)]});
+let skyOn=false,skyT=new Date(),skyVis=new Set(),T0=null,NIGHT=null;
+const hhmm=d=>d.toLocaleTimeString('de-CH',{hour:'2-digit',minute:'2-digit'});
+function night(){const now=new Date(),s=new Date(now);s.setHours(now.getHours()<8?-7:17,0,0,0);T0=s;
+  const pts=[];for(let m=0;m<=840;m+=10){const d=new Date(s.getTime()+m*6e4),sp=sunPos(d),mp=moonPos(d);pts.push({m,d,sun:altaz(...sp.eq,d)[0],moon:altaz(...mp.eq,d)[0],ill:mp.ill})}
+  const dark=pts.filter(p=>p.sun<-12);NIGHT={pts,ds:dark[0],de:dark[dark.length-1]};
+  OBJ.forEach(o=>{let best=-90,bt=null;dark.forEach(p=>{const a=altaz(o.ra,o.dec,p.d)[0];if(a>best){best=a;bt=p.d}});o.maxAlt=best;o.bestT=bt});
+  const mup=pts.filter(p=>p.moon>0&&p.sun<-12);
+  $('cdark').textContent=NIGHT.ds?hhmm(NIGHT.ds.d)+' – '+hhmm(NIGHT.de.d):'keine echte Nacht';
+  $('cmoon').textContent=Math.round(pts[0].ill*100)+' % · '+(mup.length?(mup.length*10/60).toFixed(1).replace('.',',')+' h am Nachthimmel':'nicht am Nachthimmel');
+  $('skysub').textContent=s.toLocaleDateString('de-CH',{weekday:'long',day:'numeric',month:'long'})+' · 47,2° N';
+  $('tband').style.background='linear-gradient(90deg,'+pts.map(p=>`${p.sun<-12?'#0e1a33':p.sun<0?'#3a4a6a':'#c9a86a'} ${(p.m/840*100).toFixed(1)}%`).join(',')+')';
+  const sug=OBJ.filter(o=>!cap.has(o.id)&&o.maxAlt>=30&&o.mag).sort((a,b)=>a.mag-b.mag).slice(0,8),old=OBJ.filter(o=>cap.has(o.id)&&o.maxAlt>=30).sort((a,b)=>b.maxAlt-a.maxAlt).slice(0,5);
+  const row=o=>`<button class="sug" data-id="${o.id}"><i style="background:${cap.has(o.id)?TYPES[o.t][1]:'#8a8f99'}"></i><span>${o.name||o.id}${o.name?` <small>${o.id}</small>`:''}</span><small>max ${Math.round(o.maxAlt)}° · ${hhmm(o.bestT)}</small></button>`;
+  $('sugs').innerHTML=sug.map(row).join('')||'<p class="sub">Heute nichts Neues hoch genug.</p>';$('sugs2').innerHTML=old.map(row).join('');
+  const start=NIGHT.ds?Math.max(NIGHT.ds.m,Math.min(NIGHT.de.m,Math.round((Date.now()-s)/6e5)*10)):300;$('tslider').value=start;skyAt(start)}
+function skyAt(m){skyT=new Date(T0.getTime()+m*6e4);$('ttime').textContent=hhmm(skyT);skyVis=new Set(OBJ.filter(o=>altaz(o.ra,o.dec,skyT)[0]>15).map(o=>o.id));drawSky();paint()}
+function pr(alt,az){const r=(90-alt)/90*135;return [150-r*Math.sin(az*RAD),150-r*Math.cos(az*RAD)]}
+function drawSky(){const LBL=[];const sg=new Set([...$('sugs').querySelectorAll('[data-id]')].map(b=>b.dataset.id));let s='';
+  s+=`<defs><radialGradient id="skyg"><stop offset="0" stop-color="#16223d"/><stop offset="1" stop-color="#0a0f1c"/></radialGradient></defs><circle cx="150" cy="150" r="135" fill="url(#skyg)" stroke="#3a4660"/>`;
+  [30,60].forEach(a=>s+=`<circle cx="150" cy="150" r="${(90-a)/90*135}" fill="none" stroke="#24304a" stroke-dasharray="3 4"/>`);
+  let mw='';MWBAND.forEach(([ra,dec],k)=>{const [a,z]=altaz(ra,dec,skyT);if(a>-2){const [x,y]=pr(Math.max(a,0),z);mw+=(mw&&k?'L':'M')+x.toFixed(1)+' '+y.toFixed(1)}else if(mw&&!mw.endsWith('|'))mw+='|'});
+  mw.split('|').filter(Boolean).forEach(p=>s+=`<path d="${p}" fill="none" stroke="rgba(200,210,230,.13)" stroke-width="22" stroke-linecap="round"/>`);
+  [['N',0],['O',90],['S',180],['W',270]].forEach(([n,a])=>{const [x,y]=pr(-8,a);s+=`<text x="${x}" y="${y+4}" text-anchor="middle">${n}</text>`});
+  const mp=moonPos(skyT),[ma,mz]=altaz(...mp.eq,skyT);if(ma>0){const [x,y]=pr(ma,mz);s+=`<circle cx="${x}" cy="${y}" r="9" fill="#e9e2c8" opacity="${.35+.65*mp.ill}"/><text x="${x}" y="${y+21}" text-anchor="middle">Mond</text>`}
+  OBJ.forEach(o=>{if(!vis[grp(o.t)])return;const [a,z]=altaz(o.ra,o.dec,skyT);if(a<=0)return;const [x,y]=pr(a,z),c=cap.has(o.id),r=Math.max(2,5.2-o.mag*.35);
+    s+=`<g class="o" data-id="${o.id}">${sg.has(o.id)?`<circle cx="${x}" cy="${y}" r="${r+5}" fill="none" stroke="#ffd36b" stroke-width="1.5"/>`:''}<circle cx="${x}" cy="${y}" r="${c?r+1.5:r}" fill="${c?TYPES[o.t][1]:'#7d8594'}"/><circle cx="${x}" cy="${y}" r="12" fill="transparent"/></g>`;if((c||sg.has(o.id))&&a>8)LBL.push([x+r+4,y+4,o.id,c?0:1])});
+  const placed=[];LBL.sort((p,q)=>p[3]-q[3]).forEach(([x,y,n])=>{const w=n.length*6.2;if(x+w>296||placed.some(([px,py,pw])=>x<px+pw&&px<x+w&&Math.abs(py-y)<12))return;placed.push([x,y,w]);s+=`<text x="${x}" y="${y}">${n}</text>`});
+  $('skysvg').innerHTML=s}
+function pick(id){const o=OBJ.find(x=>x.id===id);if(!o)return;if(innerWidth<=700)$('sky').classList.remove('open');select(o);frame(o)}
+$('skysvg').addEventListener('click',e=>{const g=e.target.closest('.o');if(g)pick(g.dataset.id)});
+$('sky').addEventListener('click',e=>{const b=e.target.closest('.sug');if(b)pick(b.dataset.id)});
+$('tslider').addEventListener('input',e=>skyAt(+e.target.value));
+function skyOpen(){skyOn=true;$('sky').classList.add('open');night();drawLegend()}
+function skyClose(){skyOn=false;$('sky').classList.remove('open');paint()}
+$('skyx').addEventListener('click',skyClose);
+document.addEventListener('click',e=>{if(e.target.id==='skybtn')skyOn&&$('sky').classList.contains('open')?skyClose():skyOpen()});
 
 // Antippen
 let down=null;
