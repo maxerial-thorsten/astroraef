@@ -53,3 +53,29 @@ h1 small{font-size:12px;font-weight:500;color:var(--mute);margin-left:6px}
 .cadd{font-weight:600}
 [hidden]{display:none!important}
 @media(max-width:700px){.pbar{gap:6px}.pbar h2{flex:1;min-width:0;font-size:16px!important}.pbar .btn{padding:0 10px!important;font-size:13px;min-height:38px}}
+
+/* ===== Überarbeitung Bedienung ===== */
+.nav button{font-size:12px}
+#obs{position:fixed;z-index:15;left:max(3vw,12px);top:calc(76px + var(--st));width:360px;max-height:calc(100% - 180px - var(--sb));overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;backdrop-filter:blur(14px);display:none}
+#obs.open{display:block}#obs h2{margin:0;font-size:24px;line-height:1.1;padding-right:40px}#obs .sub{color:var(--mute);font-size:13px;margin:4px 0 8px}
+#obs h3{font-size:13px;margin:14px 0 4px;color:var(--mute);font-weight:500}#obs .x{position:absolute;right:8px;top:8px}
+.grab{display:none}
+.ostat{margin:4px 0 10px;font-size:14px;display:inline-block;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.07);color:var(--mute)}.ostat.yes{background:rgba(127,180,255,.16);color:#bcd8ff}
+.ogrid{display:grid;grid-template-columns:1fr 1fr;gap:6px}.ogrid div{background:rgba(255,255,255,.05);border-radius:10px;padding:8px 10px;font-size:12px;color:var(--mute)}.ogrid b{display:block;color:var(--ink);font-size:16px;font-weight:600;margin-top:1px}
+#obc{width:100%;height:auto;display:block}#obc text{font:500 10px 'Space Grotesk',sans-serif;fill:#8a94a6}
+#obs .row2{margin-top:10px}
+.sec{background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:10px 0}
+.hint{color:var(--mute);font-size:12px;text-align:center;margin:4px 0 0}
+#sky h3{margin:16px 0 4px}
+#planbtn{margin:10px 0 2px!important}
+@media(max-width:700px){
+  /* Seiten statt schwebender Fenster */
+  body:not([data-mode=kosmos]) .top,body:not([data-mode=kosmos]) .note,body:not([data-mode=kosmos]) #card,body:not([data-mode=kosmos]) #gal{display:none!important}
+  #sky,.sheet{left:0!important;right:0!important;top:0!important;bottom:calc(var(--nav) + var(--sb))!important;width:auto!important;max-height:none!important;border:0!important;border-radius:0!important;
+    padding:calc(16px + var(--st)) 16px 24px!important;background:#060910!important;backdrop-filter:none!important}
+  #sky h2,.sheet h2{font-size:26px}
+  #sky>.x,.sheet>.x,#px{display:none!important}
+  #obs{left:0;right:0;top:auto;bottom:calc(var(--nav) + var(--sb));width:auto;max-height:78vh;border-radius:20px 20px 0 0;border-bottom:0;padding:8px 16px 16px;background:#0b111d;box-shadow:0 -10px 40px #000a}
+  #obs h2{font-size:22px}.grab{display:block;width:40px;height:4px;border-radius:2px;background:#3a4660;margin:2px auto 10px}
+  #skysvg{max-width:360px;margin:0 auto}
+}

@@ -83,6 +83,32 @@ h1 small{font-size:12px;font-weight:500;color:var(--mute);margin-left:6px}
 .cadd{font-weight:600}
 [hidden]{display:none!important}
 @media(max-width:700px){.pbar{gap:6px}.pbar h2{flex:1;min-width:0;font-size:16px!important}.pbar .btn{padding:0 10px!important;font-size:13px;min-height:38px}}
+
+/* ===== Überarbeitung Bedienung ===== */
+.nav button{font-size:12px}
+#obs{position:fixed;z-index:15;left:max(3vw,12px);top:calc(76px + var(--st));width:360px;max-height:calc(100% - 180px - var(--sb));overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;backdrop-filter:blur(14px);display:none}
+#obs.open{display:block}#obs h2{margin:0;font-size:24px;line-height:1.1;padding-right:40px}#obs .sub{color:var(--mute);font-size:13px;margin:4px 0 8px}
+#obs h3{font-size:13px;margin:14px 0 4px;color:var(--mute);font-weight:500}#obs .x{position:absolute;right:8px;top:8px}
+.grab{display:none}
+.ostat{margin:4px 0 10px;font-size:14px;display:inline-block;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.07);color:var(--mute)}.ostat.yes{background:rgba(127,180,255,.16);color:#bcd8ff}
+.ogrid{display:grid;grid-template-columns:1fr 1fr;gap:6px}.ogrid div{background:rgba(255,255,255,.05);border-radius:10px;padding:8px 10px;font-size:12px;color:var(--mute)}.ogrid b{display:block;color:var(--ink);font-size:16px;font-weight:600;margin-top:1px}
+#obc{width:100%;height:auto;display:block}#obc text{font:500 10px 'Space Grotesk',sans-serif;fill:#8a94a6}
+#obs .row2{margin-top:10px}
+.sec{background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:10px 0}
+.hint{color:var(--mute);font-size:12px;text-align:center;margin:4px 0 0}
+#sky h3{margin:16px 0 4px}
+#planbtn{margin:10px 0 2px!important}
+@media(max-width:700px){
+  /* Seiten statt schwebender Fenster */
+  body:not([data-mode=kosmos]) .top,body:not([data-mode=kosmos]) .note,body:not([data-mode=kosmos]) #card,body:not([data-mode=kosmos]) #gal{display:none!important}
+  #sky,.sheet{left:0!important;right:0!important;top:0!important;bottom:calc(var(--nav) + var(--sb))!important;width:auto!important;max-height:none!important;border:0!important;border-radius:0!important;
+    padding:calc(16px + var(--st)) 16px 24px!important;background:#060910!important;backdrop-filter:none!important}
+  #sky h2,.sheet h2{font-size:26px}
+  #sky>.x,.sheet>.x,#px{display:none!important}
+  #obs{left:0;right:0;top:auto;bottom:calc(var(--nav) + var(--sb));width:auto;max-height:78vh;border-radius:20px 20px 0 0;border-bottom:0;padding:8px 16px 16px;background:#0b111d;box-shadow:0 -10px 40px #000a}
+  #obs h2{font-size:22px}.grab{display:block;width:40px;height:4px;border-radius:2px;background:#3a4660;margin:2px auto 10px}
+  #skysvg{max-width:360px;margin:0 auto}
+}
 </style>
 </head>
 <body>
@@ -175,18 +201,19 @@ body.touring .top .seg,body.touring #q,body.touring .legend{opacity:.25;pointer-
 </style>
 <div id="lb" role="dialog" aria-label="Bild gross"><img id="lbi" alt=""><button id="lbx" aria-label="Schliessen">×</button></div>
 <aside id="sky" aria-label="Heute am Himmel"><button class="x" id="skyx" aria-label="Schliessen">×</button>
-<h2>Heute über <span class="place">Räfis</span></h2><p class="sub" id="skysub"></p>
-<div class="cond"><div>Dunkel<b id="cdark"></b></div><div>Mond<b id="cmoon"></b></div></div>
-<svg id="skysvg" viewBox="0 0 300 300" role="img" aria-label="Himmelskarte für heute Nacht"></svg>
-<p class="sub" style="text-align:center;margin:2px 0 0">Mitte = senkrecht über dir · Rand = Horizont · gelber Kreis = Vorschlag</p>
+<h2>Heute Nacht in <span class="place">Räfis</span></h2><p class="sub" id="skysub"></p>
+<div class="cond"><div>Richtig dunkel<b id="cdark"></b></div><div>Mond<b id="cmoon"></b></div></div>
+<h3>Neu für dich · gut sichtbar</h3><div id="sugs"></div>
+<h3>Schon fotografiert · heute gut sichtbar</h3><div id="sugs2"></div>
+<div class="sec"><h3 style="margin:0 0 4px">Himmel zur gewählten Uhrzeit</h3>
 <div class="trow"><b id="ttime"></b><input type="range" id="tslider" min="0" max="840" step="10" aria-label="Uhrzeit"></div>
 <div class="tband" id="tband"></div>
-<button class="btn main" id="planbtn" style="width:100%;margin:4px 0 6px">🔭 Blick von <span class="place">Räfis</span></button>
-<h3>Vorschläge für heute Nacht · noch nicht fotografiert</h3><div id="sugs"></div>
-<h3>Schon im Kasten und gut sichtbar</h3><div id="sugs2"></div>
+<svg id="skysvg" viewBox="0 0 300 300" role="img" aria-label="Himmelskarte für heute Nacht"></svg>
+<p class="hint">Mitte = senkrecht über dir · Rand = Horizont · Objekt antippen für Details</p>
+<button class="btn main" id="planbtn" style="width:100%">🔭 Rundum-Blick von <span class="place">Räfis</span></button></div>
 </aside>
 <div id="plan" role="dialog" aria-label="Blick in den Himmel"><canvas id="pcv"></canvas>
-<div class="pbar"><h2>Blick von <span class="place">Räfis</span><small id="psub"></small></h2><button class="btn" id="pcomp" aria-pressed="false">🧭 Kompass</button><button class="btn" id="pfit">Meine Bilder</button><button class="x" id="px" aria-label="Schliessen" style="position:static">×</button></div>
+<div class="pbar"><h2>Blick von <span class="place">Räfis</span><small id="psub"></small></h2><button class="btn" id="pcomp" aria-pressed="false">🧭 Kompass</button><button class="btn" id="pfit">Fotografierte</button><button class="x" id="px" aria-label="Schliessen" style="position:static">×</button></div>
 <p class="pnote">Ziehen zum Umschauen, zoomen mit zwei Fingern oder Mausrad. Deine Fotos sind zur besseren Sicht vergrössert, die Sterne im Hintergrund nur angedeutet.</p>
 <div class="pbot"><b id="ptime"></b><input type="range" id="pslider" min="0" max="840" step="5" aria-label="Uhrzeit"></div></div>
 <div id="tour" role="region" aria-label="Reise"><div class="tinfo"><span id="tstep"></span><b id="tname"></b><span id="tdist"></span></div><div class="tbtns"><button class="btn" id="tprev" aria-label="Zurück">‹</button><button class="btn main" id="tnext">Weiter ›</button><button class="btn" id="tend" aria-label="Reise beenden">×</button></div></div>
@@ -202,7 +229,7 @@ body.touring .top .seg,body.touring #q,body.touring .legend{opacity:.25;pointer-
 </aside>
 
 <nav class="nav" aria-label="Hauptnavigation">
-<button data-tab="kosmos" aria-current="true"><b>✦</b>Kosmos</button>
+<button data-tab="kosmos" aria-current="true"><b>✦</b>Karte</button>
 <button data-tab="heute"><b>☾</b>Heute</button>
 <button data-tab="himmel"><b>◐</b>Himmel</button>
 <button data-tab="bilder"><b>▣</b>Bilder</button>
@@ -253,6 +280,16 @@ body.touring .top .seg,body.touring #q,body.touring .legend{opacity:.25;pointer-
 <div id="toast" role="status"></div>
 <input type="file" id="fin" accept="image/*" multiple hidden>
 <input type="file" id="fimp" accept=".json,application/json" hidden>
+
+<aside id="obs" aria-label="Beobachtung planen"><div class="grab"></div><button class="x" id="obsx" aria-label="Schliessen">×</button>
+<h2 id="obn"></h2><p class="sub" id="obi"></p>
+<p class="ostat" id="obstat"></p>
+<div class="ogrid" id="obg"></div>
+<h3>Höhe über dem Horizont heute Nacht</h3>
+<svg id="obc" viewBox="0 0 320 110" role="img" aria-label="Höhenverlauf"></svg>
+<p class="sub" id="obcl"></p>
+<div class="row2"><button class="btn main" id="obsky">🔭 Am Himmel zeigen</button><button class="btn" id="obmap">✦ Auf der Karte</button></div>
+</aside>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
@@ -1161,7 +1198,7 @@ function drawSky(){const LBL=[];const sg=new Set([...$('sugs').querySelectorAll(
     s+=`<g class="o" data-id="${o.id}">${sg.has(o.id)?`<circle cx="${x}" cy="${y}" r="${r+5}" fill="none" stroke="#ffd36b" stroke-width="1.5"/>`:''}<circle cx="${x}" cy="${y}" r="${c?r+1.5:r}" fill="${c?TYPES[o.t][1]:'#7d8594'}"/><circle cx="${x}" cy="${y}" r="12" fill="transparent"/></g>`;if((c||sg.has(o.id))&&a>8)LBL.push([x+r+4,y+4,o.id,c?0:1])});
   const placed=[];LBL.sort((p,q)=>p[3]-q[3]).forEach(([x,y,n])=>{const w=n.length*6.2;if(x+w>296||placed.some(([px,py,pw])=>x<px+pw&&px<x+w&&Math.abs(py-y)<12))return;placed.push([x,y,w]);s+=`<text x="${x}" y="${y}">${n}</text>`});
   $('skysvg').innerHTML=s}
-function pick(id){const o=OBJ.find(x=>x.id===id);if(!o)return;if(innerWidth<=700)$('sky').classList.remove('open');select(o);frame(o)}
+function pick(id){obsOpen(id)}
 $('skysvg').addEventListener('click',e=>{const g=e.target.closest('.o');if(g)pick(g.dataset.id)});
 $('sky').addEventListener('click',e=>{const b=e.target.closest('.sug');if(b)pick(b.dataset.id)});
 $('tslider').addEventListener('input',e=>skyAt(+e.target.value));
@@ -1214,7 +1251,7 @@ PCV.addEventListener('pointerdown',e=>{PCV.setPointerCapture(e.pointerId);pPtr.s
 PCV.addEventListener('pointermove',e=>{if(!pPtr.has(e.pointerId))return;const pr0=pPtr.get(e.pointerId);pPtr.set(e.pointerId,[e.clientX,e.clientY]);
   if(pPtr.size===2){const [a,b]=[...pPtr.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pPinch){pFov=Math.min(140,Math.max(12,pFov*pPinch/d))}pPinch=d}
   else{const s=pFov/PCV.clientHeight;pAz-= (e.clientX-pr0[0])*s;pAlt=Math.min(89,Math.max(-10,pAlt+(e.clientY-pr0[1])*s))}requestAnimationFrame(pDraw)});
-const pUp=e=>{pPtr.delete(e.pointerId);if(pPtr.size<2)pPinch=0;if(pDown&&Math.hypot(e.clientX-pDown[0],e.clientY-pDown[1])<6){let best=null,bd=24;OBJ.forEach(o=>{if(!o.pp)return;const d=Math.hypot(o.pp[0]-e.clientX,o.pp[1]-e.clientY);if(d<bd){bd=d;best=o}});if(best){select(best)}}pDown=null};
+const pUp=e=>{pPtr.delete(e.pointerId);if(pPtr.size<2)pPinch=0;if(pDown&&Math.hypot(e.clientX-pDown[0],e.clientY-pDown[1])<6){let best=null,bd=24;OBJ.forEach(o=>{if(!o.pp)return;const d=Math.hypot(o.pp[0]-e.clientX,o.pp[1]-e.clientY);if(d<bd){bd=d;best=o}});if(best){obsOpen(best.id)}}pDown=null};
 PCV.addEventListener('pointerup',pUp);PCV.addEventListener('pointercancel',pUp);
 PCV.addEventListener('wheel',e=>{e.preventDefault();pFov=Math.min(140,Math.max(12,pFov*(e.deltaY>0?1.1:.9)));pDraw()},{passive:false});
 $('pslider').addEventListener('input',e=>{$('tslider').value=e.target.value;skyAt(+e.target.value);pDraw()});
@@ -1308,7 +1345,7 @@ $('fin').addEventListener('change',async e=>{const files=[...e.target.files];e.t
   toast('Bilder werden gelesen …',8000);pending=[];
   for(const f of files){try{const g=guess(f.name,f.lastModified),p=await prep(f);pending.push({f,g,p,u:URL.createObjectURL(p.thumb)})}catch(err){toast(f.name+': '+err.message)}}
   $('toast').classList.remove('on');if(pending.length)openReview()});
-function pick(id){forced=id;$('fin').click()}
+function addTo(id){forced=id;$('fin').click()}
 function openReview(){const ok=pending.filter(x=>x.g.id).length;$('revsub').textContent=`${pending.length} ${pending.length===1?'Bild':'Bilder'}, ${ok} automatisch erkannt. Prüfe die Zuordnung und ergänze, was fehlt.`;
   $('revlist').innerHTML=pending.map((x,i)=>`<div class="item"><img src="${x.u}" alt=""><div><div class="fn">${esc(x.f.name)}</div>
     <input class="inp" list="objs2" data-i="${i}" value="${esc(x.g.id?objLabel(x.g.id):'')}" placeholder="Objekt wählen, z. B. M42" aria-label="Objekt für ${esc(x.f.name)}">
@@ -1328,7 +1365,7 @@ function renderMine(){const ids=Object.keys(IMG),n=USER.length;$('minesub').text
   $('mgrid').innerHTML=ids.map(id=>{const o=OBJ.find(x=>x.id===id),L=IMG[id].list;return `<button data-id="${esc(id)}"><img src="${L[0].thumb}" alt="" loading="lazy"><span>${esc(o?o.name||o.id:id)}</span><small>${L.length>1?L.length+' Bilder':esc(L[0].when)}</small></button>`}).join('');
   $('datasub').textContent=n?`${n} ${n===1?'Bild':'Bilder'} auf diesem Gerät gespeichert.`:'Noch keine Bilder gespeichert.'}
 $('mgrid').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(!b)return;const id=b.dataset.id,o=OBJ.find(x=>x.id===id);
-  if(innerWidth<=700)closeSheets();if(o){select(o);frame(o)}else{const bd=BODY.find(x=>x.n===id)||(id===SGR.n?SGR:null);if(bd){tab('kosmos');VIEWS.erde();setTimeout(()=>showBody(bd),300)}}});
+  closeSheets();tab('kosmos');if(o){select(o);frame(o)}else{const bd=BODY.find(x=>x.n===id)||(id===SGR.n?SGR:null);if(bd){tab('kosmos');VIEWS.erde();setTimeout(()=>showBody(bd),300)}}});
 $('addbtn').onclick=()=>{forced=null;$('fin').click()};
 $('tourbtn2').onclick=()=>{closeSheets();tab('kosmos');tourGo(0)};
 
@@ -1388,8 +1425,8 @@ function drawLegend(){$('filters').innerHTML=GROUPS.map(([g,n2,ts])=>`<button cl
 $('filters').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(b){vis[b.dataset.g]=!vis[b.dataset.g];paint()}if(e.target.closest('#picbtn')){showPics=!showPics;try{localStorage.setItem('kosmos-pics',showPics?'1':'0')}catch(_){}drawLegend()}});
 
 // --- Navigation ---
-function closeSheets(){['mine','set'].forEach(id=>$(id).classList.remove('open'));if(skyOn)skyClose();if(pOn){pOn=false;$('plan').classList.remove('open');compass(false)}}
-function tab(t){document.querySelectorAll('.nav [data-tab]').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===t))}
+function closeSheets(){['mine','set','obs'].forEach(id=>$(id).classList.remove('open'));if(skyOn)skyClose();if(pOn){pOn=false;$('plan').classList.remove('open');compass(false)}}
+function tab(t){document.body.dataset.mode=t;document.querySelectorAll('.nav [data-tab]').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===t))}
 document.querySelector('.nav').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;const t=b.dataset.tab;closeSheets();tab(t);if(ti>=0)tourEnd();
   if(t!=='kosmos')select(null);
   if(t==='heute')skyOpen();else if(t==='himmel')planOpen();else if(t==='bilder')$('mine').classList.add('open');else if(t==='mehr'){$('set').classList.add('open');placeText()}});
@@ -1421,6 +1458,39 @@ if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)$('ins
   if(!seen){$('welcome').classList.add('open');const done=()=>{$('welcome').classList.remove('open');try{localStorage.setItem('kosmolog-seen','1')}catch(e){}};
     $('wgps').onclick=()=>{done();gps()};$('wdemo').onclick=()=>{done();loadDemo()};$('wskip').onclick=done}
   if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})})();
+
+// --- Planungskarte für «Heute Nacht» und «Himmel»: wann und wo, ohne Bilder-Upload ---
+let obsO=null;
+const sep=(a,b)=>Math.acos(Math.max(-1,Math.min(1,Math.sin(a[1])*Math.sin(b[1])+Math.cos(a[1])*Math.cos(b[1])*Math.cos(a[0]-b[0]))))/RAD;
+const DIR=['N','NO','O','SO','S','SW','W','NW'],dirOf=az=>DIR[Math.round(az/45)%8];
+function obsOpen(id){const o=OBJ.find(x=>x.id===id);if(!o)return;if(!NIGHT)night();obsO=o;
+  $('obn').textContent=o.name||o.id;$('obi').textContent=[o.name?o.id:null,TYPES[o.t][0],o.con].filter(Boolean).join(' · ');
+  const n=IMG[o.id]?IMG[o.id].list.length:0;$('obstat').className='ostat'+(n?' yes':'');$('obstat').textContent=n?`📷 ${n} eigene${n===1?'s Bild':' Bilder'}`:'Noch nicht fotografiert';
+  const P=NIGHT.pts.map(p=>({...p,a:altaz(o.ra,o.dec,p.d)[0]})),dk=P.filter(p=>p.sun<-12),hi=dk.filter(p=>p.a>=30);
+  const best=dk.reduce((b,p)=>!b||p.a>b.a?p:b,null);
+  const az=best?altaz(o.ra,o.dec,best.d)[1]:0,mp=best?moonPos(best.d):null,md=best?sep([o.ra,o.dec],mp.eq):null;
+  const cell=(k,v)=>`<div>${k}<b>${v}</b></div>`;
+  $('obg').innerHTML=(best&&best.a>0?cell('Am höchsten',`${hhmm(best.d)} · ${Math.round(best.a)}° ${dirOf(az)}`):cell('Am höchsten','nachts unter dem Horizont'))+
+    cell('Höher als 30°',hi.length?hhmm(hi[0].d)+' – '+hhmm(hi[hi.length-1].d):'heute nicht')+
+    cell('Helligkeit',o.mag!=null?String(o.mag).replace('.',',')+' mag':'–')+
+    cell('Grösse am Himmel',o.size?(o.size[0]>=60?(o.size[0]/60).toFixed(1).replace('.',',')+'°':Math.round(o.size[0])+'′'):'–')+
+    cell('Abstand zum Mond',md!=null?Math.round(md)+'° · '+Math.round(mp.ill*100)+' %':'–')+
+    cell('Entfernung',o.d?fmt(o.d):'–');
+  // Höhenkurve
+  const X=m=>20+m/840*292,Y=a=>96-Math.max(-5,a)/90*86;let g='';
+  P.forEach((p,i)=>{if(i&&(p.sun<-12)){g+=`<rect x="${X(P[i-1].m)}" y="10" width="${X(p.m)-X(P[i-1].m)+.5}" height="86" fill="#0e1a33"/>`}});
+  [0,30,60].forEach(a=>g+=`<line x1="20" x2="312" y1="${Y(a)}" y2="${Y(a)}" stroke="${a?'#2a3650':'#56627a'}" stroke-dasharray="${a?'3 4':''}"/><text x="16" y="${Y(a)+3}" text-anchor="end">${a}°</text>`);
+  g+=`<polyline points="${P.map(p=>X(p.m).toFixed(1)+','+Y(p.a).toFixed(1)).join(' ')}" fill="none" stroke="${n?TYPES[o.t][1]:'#ffd36b'}" stroke-width="2.4" stroke-linejoin="round"/>`;
+  for(let i=0;i<P.length;i+=18)g+=`<text x="${X(P[i].m)}" y="108" text-anchor="middle">${hhmm(P[i].d)}</text>`;
+  const tm=(skyT-T0)/6e4;if(tm>=0&&tm<=840)g+=`<line x1="${X(tm)}" x2="${X(tm)}" y1="8" y2="96" stroke="#7fc4ff" stroke-width="1.2"/>`;
+  $('obc').innerHTML=g;$('obcl').textContent='Dunkelblau = richtig dunkel · blaue Linie = gewählte Uhrzeit';
+  $('obs').classList.add('open');$('obs').scrollTop=0;if(skyOn)drawSky()}
+$('obsx').onclick=()=>$('obs').classList.remove('open');
+$('obsky').onclick=()=>{const o=obsO;if(!o)return;const dk=NIGHT.pts.filter(p=>p.sun<-12),b=dk.reduce((b,p)=>{const a=altaz(o.ra,o.dec,p.d)[0];return !b||a>b.a?{p,a}:b},null);
+  $('obs').classList.remove('open');if(skyOn)skyClose();tab('himmel');planOpen();
+  if(b&&b.a>0){$('tslider').value=$('pslider').value=b.p.m;skyAt(b.p.m)}const [a,z]=altaz(o.ra,o.dec,skyT);pAz=z;pAlt=Math.min(70,Math.max(5,a));pFov=60;pDraw()};
+$('obmap').onclick=()=>{const o=obsO;if(!o)return;closeSheets();tab('kosmos');select(o);frame(o)};
+document.body.dataset.mode='kosmos';
 
 window.__k=()=>({USER,cap,TOUR,OBJ,IMG,LOC,guess});
 paint();VIEWS.mw();requestAnimationFrame(loop);

@@ -1,5 +1,5 @@
 <nav class="nav" aria-label="Hauptnavigation">
-<button data-tab="kosmos" aria-current="true"><b>✦</b>Kosmos</button>
+<button data-tab="kosmos" aria-current="true"><b>✦</b>Karte</button>
 <button data-tab="heute"><b>☾</b>Heute</button>
 <button data-tab="himmel"><b>◐</b>Himmel</button>
 <button data-tab="bilder"><b>▣</b>Bilder</button>
@@ -50,3 +50,13 @@
 <div id="toast" role="status"></div>
 <input type="file" id="fin" accept="image/*" multiple hidden>
 <input type="file" id="fimp" accept=".json,application/json" hidden>
+
+<aside id="obs" aria-label="Beobachtung planen"><div class="grab"></div><button class="x" id="obsx" aria-label="Schliessen">×</button>
+<h2 id="obn"></h2><p class="sub" id="obi"></p>
+<p class="ostat" id="obstat"></p>
+<div class="ogrid" id="obg"></div>
+<h3>Höhe über dem Horizont heute Nacht</h3>
+<svg id="obc" viewBox="0 0 320 110" role="img" aria-label="Höhenverlauf"></svg>
+<p class="sub" id="obcl"></p>
+<div class="row2"><button class="btn main" id="obsky">🔭 Am Himmel zeigen</button><button class="btn" id="obmap">✦ Auf der Karte</button></div>
+</aside>
