@@ -175,7 +175,7 @@ if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)$('ins
   let seen=false;try{seen=localStorage.getItem('kosmolog-seen')==='1'}catch(e){}
   if(!seen){$('welcome').classList.add('open');const done=()=>{$('welcome').classList.remove('open');try{localStorage.setItem('kosmolog-seen','1')}catch(e){}};
     $('wgps').onclick=()=>{done();gps()};$('wdemo').onclick=()=>{done();loadDemo()};$('wskip').onclick=done}
-  if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})})();
+  if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(rl)return;rl=true;location.reload()})}})();
 
 // --- Planungskarte für «Heute Nacht» und «Himmel»: wann und wo, ohne Bilder-Upload ---
 let obsO=null;

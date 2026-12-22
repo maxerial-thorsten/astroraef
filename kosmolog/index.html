@@ -264,7 +264,7 @@ body.touring .top .seg,body.touring #q,body.touring .legend{opacity:.25;pointer-
 <p class="sub" id="insthint" style="margin:0">Auf dem iPhone: in Safari auf «Teilen» und dann «Zum Home-Bildschirm». Auf Android: Browser-Menü und «App installieren».</p>
 <h3>Über Kosmolog</h3>
 <p class="sub" style="margin:0">Kosmolog ist ein Projekt des Astronomie-Clubs AstroRaef. Katalogdaten: Messier- und Caldwell-Listen (Wikipedia), OpenNGC, Stellarium-DSO-Katalog. Ortssuche: © OpenStreetMap-Mitwirkende. Entfernungen teils gerundet, Sonne und Mond mit Näherungsformeln.</p>
-</aside>
+<p class="sub" style="margin-top:18px;text-align:center">Kosmolog · Version 3 (22. Dez. 2026)</p></aside>
 <div id="rev" class="modal" role="dialog" aria-label="Bilder zuordnen"><div class="box">
 <h2>Bilder zuordnen</h2><p id="revsub"></p><div id="revlist"></div>
 <datalist id="objs2"></datalist>
@@ -1457,7 +1457,7 @@ if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)$('ins
   let seen=false;try{seen=localStorage.getItem('kosmolog-seen')==='1'}catch(e){}
   if(!seen){$('welcome').classList.add('open');const done=()=>{$('welcome').classList.remove('open');try{localStorage.setItem('kosmolog-seen','1')}catch(e){}};
     $('wgps').onclick=()=>{done();gps()};$('wdemo').onclick=()=>{done();loadDemo()};$('wskip').onclick=done}
-  if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})})();
+  if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(rl)return;rl=true;location.reload()})}})();
 
 // --- Planungskarte für «Heute Nacht» und «Himmel»: wann und wo, ohne Bilder-Upload ---
 let obsO=null;
