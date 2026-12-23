@@ -1,10 +1,17 @@
-// ===== Kosmolog: eigene Bilder (IndexedDB), Upload, Zuordnung, Sicherung, Standort, Navigation =====
-const toast=(m,ms=2600)=>{const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),ms)};
-function ask(title,text,ok='OK'){return new Promise(res=>{$('dlgt').textContent=title;$('dlgp').textContent=text;$('dlgok').textContent=ok;$('dlg').classList.add('open');
-  const done=v=>{$('dlg').classList.remove('open');$('dlgok').onclick=$('dlgno').onclick=null;res(v)};$('dlgok').onclick=()=>done(true);$('dlgno').onclick=()=>done(false)})}
+// ===== Photos on this device, upload, collection, sharing, settings =====
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const toast=(m,ms=2600,act)=>{const t=$('toast');t.textContent=m;t.onclick=act||null;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),ms)};
+function ask(title,text,ok='OK'){return new Promise(res=>{$('dlgt').textContent=title;$('dlgp').textContent=text;$('dlgok').textContent=ok;$('dlg').classList.add('open');
+  const done=v=>{$('dlg').classList.remove('open');res(v)};$('dlgok').onclick=()=>done(true);$('dlgno').onclick=()=>done(false)})}
+const plural=(n,w)=>n+' '+w+(n===1?'':'s');
 
-// --- Speicher ---
+// The phone's back button closes what is open instead of leaving the app
+const LAY=[];let laySkip=0;
+function layOpen(id,fn){if(LAY.some(l=>l.id===id))return;LAY.push({id,fn});try{history.pushState({k:LAY.length},'')}catch(e){}}
+function layClose(id){const i=LAY.findIndex(l=>l.id===id);if(i<0)return;const rm=LAY.splice(i);rm.reverse().forEach(l=>l.fn());laySkip++;history.go(-rm.length)}
+addEventListener('popstate',()=>{if(laySkip){laySkip--;return}const l=LAY.pop();if(l)l.fn()});
+
+// --- Storage on this device ---
 const DB={db:null,mem:new Map(),
   open(){return new Promise(res=>{try{const r=indexedDB.open('kosmolog',1);r.onupgradeneeded=()=>r.result.createObjectStore('img',{keyPath:'key'});
     r.onsuccess=()=>{this.db=r.result;res(true)};r.onerror=()=>res(false)}catch(e){res(false)}})},
@@ -13,33 +20,39 @@ const DB={db:null,mem:new Map(),
   put(v){if(!this.db){this.mem.set(v.key,v);return Promise.resolve()}return new Promise((res,rej)=>{const r=this.tx('readwrite').put(v);r.onsuccess=()=>res();r.onerror=()=>rej(r.error)})},
   del(k){if(!this.db){this.mem.delete(k);return Promise.resolve()}return new Promise(res=>{const r=this.tx('readwrite').delete(k);r.onsuccess=r.onerror=()=>res()})}};
 let USER=[];
-const BODYN=new Set(['Sonne','Mond','Merkur','Venus','Erde','Mars','Jupiter','Saturn','Uranus','Neptun','Sagittarius A*']);
-const MON=['Jan.','Feb.','März','Apr.','Mai','Juni','Juli','Aug.','Sept.','Okt.','Nov.','Dez.'];
-const fmtWhen=w=>{if(!w)return '';const d=new Date(w);return isNaN(d)?'':d.getDate()+'. '+MON[d.getMonth()]+' '+d.getFullYear()};
+const BODYN=new Set(['Sun','Moon','Mercury','Venus','Earth','Mars','Jupiter','Saturn','Uranus','Neptune','Sagittarius A*']);
+const MIG={Sonne:'Sun',Mond:'Moon',Merkur:'Mercury',Erde:'Earth',Neptun:'Neptune'}; // names used up to version 4
+const fmtWhen=w=>{if(!w)return '';const d=new Date(w);return isNaN(d)?'':d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})};
 const objLabel=id=>{const o=OBJ.find(x=>x.id===id);return o?(o.name?o.name+' ('+o.id+')':o.id):id};
+const objName=id=>{const o=OBJ.find(x=>x.id===id);return o?title(o):id};
+const DEMO=[['m31','2026-08-14','M31',''],['m31b','2026-08-14','M31','Mosaic, 600 × 10 s'],['m81','2026-03-15','M81','M81 and M82'],['m51','2026-04-05','M51',''],['m51b','2026-04-05','M51','Second version'],['m16','2026-07-07','M16',''],['m16b','2026-07-07','M16','First version'],
+  ['ngc6992','2026-09-13','NGC 6992',''],['ngc6992b','2026-08-14','NGC 6992','Mosaic, 495 × 10 s'],['rosette','2026-03-13','NGC 2237',''],['rosetteb','2026-03-13','NGC 2237','Second version'],['ic434','2026-03-09','IC 434',''],['ic434b','2026-03-09','IC 434','Portrait format'],
+  ['leo','2026-03-21','NGC 3628','Leo Triplet'],['leob','2026-04-04','M66','170 × 20 s'],['m106','2026-03-20','M106',''],['m42','2026-02-20','M42',''],['m45','2026-03-06','M45',''],['sonne','2026-03-08','Sun','White light, with a solar filter'],['jupiter','2026-02-27','Jupiter',''],['mond','2026-03-06','Moon','Full Moon']];
+const demoNote=k=>{const d=DEMO.find(d=>'demo-'+d[0]===k);return 'Sample by AstroRaef'+(d&&d[3]?', '+d[3]:'')};
 
 async function loadUser(){USER.forEach(r=>{URL.revokeObjectURL(r.url);URL.revokeObjectURL(r.turl)});
-  USER=(await DB.all()).map(r=>({...r,url:URL.createObjectURL(r.blob),turl:URL.createObjectURL(r.thumb||r.blob)}));
-  USER.sort((a,b)=>(b.when||'').localeCompare(a.when||'')||b.added-a.added);rebuildIMG()}
-function rebuildIMG(){IMG={};USER.forEach(r=>{(IMG[r.obj]=IMG[r.obj]||{list:[]}).list.push({src:r.url,thumb:r.turl,when:fmtWhen(r.when),note:r.note||'',also:[],key:r.key})});
+  USER=(await DB.all()).map(r=>({...r,obj:MIG[r.obj]||r.obj,note:r.demo?demoNote(r.key):r.note,url:URL.createObjectURL(r.blob),turl:URL.createObjectURL(r.thumb||r.blob)}));
+  USER.sort((a,b)=>(!!a.demo-!!b.demo)||(b.when||'').localeCompare(a.when||'')||b.added-a.added);rebuildIMG()}
+const GHOST=['m31b','m81','m51','m16','ngc6992','rosette','ic434','leob','m106','m42','m45'];
+function rebuildIMG(){IMG={};const src=USER.length||!intro?USER:GHOST.map(f=>({key:'demo-'+f,obj:DEMO.find(d=>d[0]===f)[2],url:'demo/'+f+'.jpg',turl:'demo/'+f+'.jpg',demo:true}));
+  src.forEach(r=>{(IMG[r.obj]=IMG[r.obj]||{list:[]}).list.push({src:r.url,thumb:r.turl,when:fmtWhen(r.when),note:r.note||'',key:r.key})});
   for(const id in IMG)IMG[id].src=IMG[id].list[0].src;
-  cap=new Set(Object.keys(IMG).filter(id=>OBJ.some(o=>o.id===id)));
-  buildSprites();buildPIMG();rebuildGallery();drawLegend();renderMine();paint();
-  if(sel)select(sel);else if(curBody)showBody(curBody);if(skyOn&&NIGHT)night()}
+  cap=new Set(Object.keys(IMG).filter(id=>OBJ.some(o=>o.id===id)));TOUR=OBJ.filter(o=>cap.has(o.id)).sort((a,b)=>b.d-a.d);
+  buildPins();buildSprites();buildPIMG();focusId=null;PICKS=[];paint();renderPhotos();
+  const m=document.body.dataset.mode;if(m==='tonight')tonight();if(sel&&ti<0&&card.classList.contains('open'))select(sel);else if(curBody)showBody(curBody)}
 
-// --- Bild vorbereiten: verkleinern, Vorschaubild ---
-async function decode(file){try{return await createImageBitmap(file)}catch(e){return await new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>res(im);im.onerror=()=>rej(new Error('Bildformat nicht lesbar'));im.src=u})}}
+async function decode(file){try{return await createImageBitmap(file)}catch(e){return await new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>res(im);im.onerror=()=>rej(new Error('this image format cannot be read'));im.src=u})}}
 function shrink(img,max,q){const w=img.width,h=img.height,s=Math.min(1,max/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.round(w*s);c.height=Math.round(h*s);
   c.getContext('2d').drawImage(img,0,0,c.width,c.height);return new Promise(r=>c.toBlob(r,'image/jpeg',q))}
 async function prep(file){const im=await decode(file);const [blob,thumb]=await Promise.all([shrink(im,1600,.86),shrink(im,360,.8)]);return {blob,thumb}}
 
-// --- Dateiname lesen: Seestar-Muster, Katalognummern, Namen ---
+// --- Read file names: Seestar pattern, catalogue numbers, names (English and German) ---
 const ALIAS={'NGC 224':'M31','NGC 221':'M32','NGC 205':'M110','NGC 598':'M33','NGC 1976':'M42','NGC 1982':'M43','NGC 5194':'M51','NGC 5195':'M51','NGC 3031':'M81','NGC 3034':'M82','NGC 6611':'M16','NGC 6618':'M17','NGC 6514':'M20','NGC 6523':'M8','NGC 6720':'M57','NGC 6853':'M27','NGC 1952':'M1','NGC 5457':'M101','NGC 4594':'M104','NGC 3623':'M65','NGC 3627':'M66','NGC 4258':'M106','NGC 6205':'M13','NGC 4486':'M87','NGC 3587':'M97','NGC 2244':'NGC 2237','NGC 2246':'NGC 2237','NGC 884':'NGC 869','NGC 6995':'NGC 6992','NGC 6974':'NGC 6992','NGC 6992/5':'NGC 6992','Sh2-162':'NGC 7635','Sh2-171':'NGC 7822','Sh2-190':'IC 1805','Sh2-199':'IC 1848','Sh2-117':'NGC 7000','Sh2-220':'NGC 1499','Sh2-131':'IC 1396','Sh2-277':'IC 434','Sh2-275':'NGC 2237','Sh2-25':'M8','Sh2-45':'M17','Sh2-49':'M16'};
-const NAMES=[['andromeda','M31'],['triangulum','M33'],['dreieck','M33'],['orion','M42'],['pleiades','M45'],['plejaden','M45'],['siebengestirn','M45'],['horsehead','IC 434'],['pferdekopf','IC 434'],['flame','NGC 2024'],['flammennebel','NGC 2024'],['veil','NGC 6992'],['cirrus','NGC 6992'],['schleier','NGC 6992'],['rosette','NGC 2237'],['eagle','M16'],['adler','M16'],['whirlpool','M51'],['bode','M81'],['cigar','M82'],['zigarre','M82'],['sombrero','M104'],['pinwheel','M101'],['feuerrad','M101'],['lagoon','M8'],['lagune','M8'],['trifid','M20'],['swan','M17'],['dumbbell','M27'],['hantel','M27'],['ring nebula','M57'],['ringnebel','M57'],['crab','M1'],['krebsnebel','M1'],['owl','M97'],['eule','M97'],['heart','IC 1805'],['herz','IC 1805'],['soul','IC 1848'],['seele','IC 1848'],['north america','NGC 7000'],['nordamerika','NGC 7000'],['pelican','IC 5070'],['pelikan','IC 5070'],['california','NGC 1499'],['kalifornien','NGC 1499'],['bubble','NGC 7635'],['blasen','NGC 7635'],['crescent','NGC 6888'],['iris','NGC 7023'],['elephant','IC 1396'],['elefant','IC 1396'],['cocoon','IC 5146'],['wizard','NGC 7380'],['tadpole','IC 410'],['cone','NGC 2264'],['christmas tree','NGC 2264'],['seagull','IC 2177'],['double cluster','NGC 869'],['doppelhaufen','NGC 869'],['hercules','M13'],['herkules','M13'],['leo triplet','NGC 3628'],['hamburger','NGC 3628'],['helix','NGC 7293'],['cat','NGC 6543'],['pacman','NGC 281'],['tulip','Sh2-101'],['tulpe','Sh2-101'],['spaghetti','Sh2-240'],['medusa','Sh2-274'],['tarantula','NGC 2070'],['carina','NGC 3372'],['omega centauri','NGC 5139'],['47 tuc','NGC 104'],['sun','Sonne'],['sonne','Sonne'],['moon','Mond'],['mond','Mond'],['luna','Mond'],['jupiter','Jupiter'],['saturn','Saturn'],['mars','Mars'],['venus','Venus'],['mercury','Merkur'],['merkur','Merkur'],['uranus','Uranus'],['neptun','Neptun']];
+const NAMES=[['andromeda','M31'],['triangulum','M33'],['dreieck','M33'],['orion','M42'],['pleiades','M45'],['plejaden','M45'],['siebengestirn','M45'],['horsehead','IC 434'],['pferdekopf','IC 434'],['flame','NGC 2024'],['flammennebel','NGC 2024'],['veil','NGC 6992'],['cirrus','NGC 6992'],['schleier','NGC 6992'],['rosette','NGC 2237'],['eagle','M16'],['adler','M16'],['whirlpool','M51'],['bode','M81'],['cigar','M82'],['zigarre','M82'],['sombrero','M104'],['pinwheel','M101'],['feuerrad','M101'],['lagoon','M8'],['lagune','M8'],['trifid','M20'],['swan','M17'],['dumbbell','M27'],['hantel','M27'],['ring nebula','M57'],['ringnebel','M57'],['crab','M1'],['krebsnebel','M1'],['owl','M97'],['eule','M97'],['heart','IC 1805'],['herz','IC 1805'],['soul','IC 1848'],['seele','IC 1848'],['north america','NGC 7000'],['nordamerika','NGC 7000'],['pelican','IC 5070'],['pelikan','IC 5070'],['california','NGC 1499'],['kalifornien','NGC 1499'],['bubble','NGC 7635'],['blasen','NGC 7635'],['crescent','NGC 6888'],['iris','NGC 7023'],['elephant','IC 1396'],['elefant','IC 1396'],['cocoon','IC 5146'],['wizard','NGC 7380'],['tadpole','IC 410'],['cone','NGC 2264'],['christmas tree','NGC 2264'],['seagull','IC 2177'],['double cluster','NGC 869'],['doppelhaufen','NGC 869'],['hercules','M13'],['herkules','M13'],['leo triplet','NGC 3628'],['hamburger','NGC 3628'],['helix','NGC 7293'],['cat','NGC 6543'],['pacman','NGC 281'],['tulip','Sh2-101'],['tulpe','Sh2-101'],['spaghetti','Sh2-240'],['medusa','Sh2-274'],['tarantula','NGC 2070'],['carina','NGC 3372'],['omega centauri','NGC 5139'],['47 tuc','NGC 104'],['sun','Sun'],['sonne','Sun'],['moon','Moon'],['mond','Moon'],['luna','Moon'],['jupiter','Jupiter'],['saturn','Saturn'],['mars','Mars'],['venus','Venus'],['mercury','Mercury'],['merkur','Mercury'],['uranus','Uranus'],['neptun','Neptune']];
 const known=id=>OBJ.some(o=>o.id===id)||BODYN.has(id);
 function guess(fname,lastMod){const base=fname.replace(/\.[^.]+$/,'');let target=base,note='',when='';
   const m=base.match(/Stacked_(\d+)_(.+?)_([\d.]+)s_([A-Za-z0-9]+)_(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})(\d{2})/i);
-  if(m){target=m[2];note=`${m[1]} × ${(+m[3]).toLocaleString('de-CH')} s · ${m[4].toUpperCase()}`;when=`${m[5]}-${m[6]}-${m[7]}T${m[8]}:${m[9]}:${m[10]}`}
+  if(m){target=m[2];note=`${m[1]} × ${(+m[3]).toLocaleString('en-US')} s · ${m[4].toUpperCase()}`;when=`${m[5]}-${m[6]}-${m[7]}T${m[8]}:${m[9]}:${m[10]}`}
   else{const d=base.match(/(20\d{2})[-_.]?(0[1-9]|1[0-2])[-_.]?(0[1-9]|[12]\d|3[01])/);when=d?`${d[1]}-${d[2]}-${d[3]}T12:00:00`:new Date(lastMod||Date.now()).toISOString()}
   const t=' '+target.replace(/[_]+/g,' ')+' ';let id=null,r;
   if((r=t.match(/\bsh\s*2\s*[-_ ]?\s*0*(\d{1,3})\b/i)))id='Sh2-'+r[1];
@@ -51,161 +64,157 @@ function guess(fname,lastMod){const base=fname.replace(/\.[^.]+$/,'');let target
   if(!id||!known(id)){const low=t.toLowerCase();const hit=NAMES.find(([k])=>low.includes(k));if(hit)id=hit[1];
     else{const o=OBJ.find(o=>o.name&&o.name.length>4&&low.includes(o.name.toLowerCase()));if(o)id=o.id}}
   return {id:id&&known(id)?id:null,note,when}}
-function parseObj(v){v=(v||'').trim();if(!v)return null;if(known(v))return v;const id=v.split(' – ')[0].trim();if(known(id))return id;
-  const g=guess(v);if(g.id)return g.id;const lo=v.toLowerCase();const o=OBJ.find(o=>(o.name||'').toLowerCase()===lo);return o?o.id:null}
+function parseObj(v){v=(v||'').trim();if(!v)return null;if(known(v))return v;const p=v.match(/\(([^()]+)\)$/);if(p&&known(p[1]))return p[1];const id=v.split(' – ')[0].trim();if(known(id))return id;
+  const lo=v.toLowerCase(),o=OBJ.find(o=>(o.name||'').toLowerCase()===lo);if(o)return o.id;const b=[...BODYN].find(b=>b.toLowerCase()===lo);return b||guess(v).id}
 
-// --- Hinzufügen ---
+// --- Add photos ---
 let pending=[],forced=null;
-$('fin').addEventListener('change',async e=>{const files=[...e.target.files];e.target.value='';if(!files.length)return;
-  if(forced){const id=forced;forced=null;toast('Bilder werden vorbereitet …',8000);let n=0;
-    for(const f of files){try{const g=guess(f.name,f.lastModified),p=await prep(f);await DB.put({key:Date.now()+'-'+Math.random().toString(36).slice(2,8),obj:id,when:g.when,note:g.note,added:Date.now(),...p});n++}catch(err){toast(f.name+': '+err.message)}}
-    await loadUser();toast(n+' '+(n===1?'Bild':'Bilder')+' zu '+objLabel(id)+' hinzugefügt');return}
-  toast('Bilder werden gelesen …',8000);pending=[];
-  for(const f of files){try{const g=guess(f.name,f.lastModified),p=await prep(f);pending.push({f,g,p,u:URL.createObjectURL(p.thumb)})}catch(err){toast(f.name+': '+err.message)}}
-  $('toast').classList.remove('on');if(pending.length)openReview()});
+const newKey=()=>Date.now()+'-'+Math.random().toString(36).slice(2,8);
+async function store(list){const before=badges(mineSet());for(const r of list)await DB.put(r);if(list.length&&navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});await loadUser();return badges(mineSet()).filter((b,i)=>b.done&&!before[i].done)}
 function addTo(id){forced=id;$('fin').click()}
-function openReview(){const ok=pending.filter(x=>x.g.id).length;$('revsub').textContent=`${pending.length} ${pending.length===1?'Bild':'Bilder'}, ${ok} automatisch erkannt. Prüfe die Zuordnung und ergänze, was fehlt.`;
+$('fin').addEventListener('change',async e=>{const files=[...e.target.files];e.target.value='';if(!files.length)return;toast('Preparing your photos …',20000);
+  pending=[];const bad=[];for(const f of files){try{const g=guess(f.name,f.lastModified),p=await prep(f);if(forced)g.id=forced;pending.push({f,g,p,u:URL.createObjectURL(p.thumb)})}catch(err){bad.push(f.name)}}
+  $('toast').classList.remove('on');if(bad.length)toast('Could not read '+bad.join(', '),4500);if(!pending.length){forced=null;return}
+  if(forced){forced=null;saveP(pending.map(x=>({x,id:x.g.id})),0)}else openReview()});
+async function saveP(l,skip){try{const nw=await store(l.map(({x,id})=>({key:newKey(),obj:id,when:x.g.when,note:x.g.note,added:Date.now(),...x.p})));
+    pending.forEach(x=>URL.revokeObjectURL(x.u));pending=[];if(l.length)celebrate(l.map(y=>y.id),nw);if(skip)toast(plural(skip,'photo')+' skipped, no object chosen',4000)}
+  catch(err){toast('Saving failed. Is the storage of this phone full?',5000)}}
+function openReview(){const ok=pending.filter(x=>x.g.id).length;$('revsub').textContent=ok===pending.length?'All recognised. Correct anything that looks wrong.':`${ok} of ${pending.length} recognised. Tell us what the others show.`;
   $('revlist').innerHTML=pending.map((x,i)=>`<div class="item"><img src="${x.u}" alt=""><div><div class="fn">${esc(x.f.name)}</div>
-    <input class="inp" list="objs2" data-i="${i}" value="${esc(x.g.id?objLabel(x.g.id):'')}" placeholder="Objekt wählen, z. B. M42" aria-label="Objekt für ${esc(x.f.name)}">
-    <div class="${x.g.id?'ok':'no'}" data-s="${i}">${x.g.id?'✓ erkannt':'Bitte Objekt wählen'}${x.g.note?' · '+esc(x.g.note):''}</div></div></div>`).join('');
-  $('rev').classList.add('open')}
-$('revlist').addEventListener('input',e=>{const i=e.target.dataset.i;if(i==null)return;const id=parseObj(e.target.value),s=$('revlist').querySelector(`[data-s="${i}"]`);s.className=id?'ok':'no';s.textContent=id?'✓ '+objLabel(id):'Bitte Objekt wählen'});
+    <input class="inp" list="objs2" data-i="${i}" value="${esc(x.g.id?objLabel(x.g.id):'')}" placeholder="Object, e.g. M42" aria-label="Object for ${esc(x.f.name)}">
+    <div class="${x.g.id?'ok':'no'}" data-s="${i}">${x.g.id?'Recognised':'Choose an object'}${x.g.note?', '+esc(x.g.note):''}</div></div></div>`).join('');$('rev').classList.add('open')}
+$('revlist').addEventListener('input',e=>{const i=e.target.dataset.i;if(i==null)return;const id=parseObj(e.target.value),s=$('revlist').querySelector(`[data-s="${i}"]`);s.className=id?'ok':'no';s.textContent=id?objLabel(id):'Choose an object'});
 $('revno').onclick=()=>{pending.forEach(x=>URL.revokeObjectURL(x.u));pending=[];$('rev').classList.remove('open')};
-$('revok').onclick=async()=>{const ins=[...$('revlist').querySelectorAll('input[data-i]')];let n=0,skip=0;
-  for(const el of ins){const x=pending[+el.dataset.i],id=parseObj(el.value);if(!id){skip++;continue}
-    await DB.put({key:Date.now()+'-'+Math.random().toString(36).slice(2,8),obj:id,when:x.g.when,note:x.g.note,added:Date.now(),...x.p});n++}
-  $('revno').onclick();await loadUser();toast(`${n} ${n===1?'Bild':'Bilder'} hinzugefügt`+(skip?`, ${skip} ohne Objekt übersprungen`:''));if(n)renderMine()};
-async function delPic(key){if(!await ask('Bild löschen?','Das Bild wird von diesem Gerät entfernt. Dein Original bleibt, wo es ist.','Löschen'))return;await DB.del(key);await loadUser();toast('Bild gelöscht')}
+$('revok').onclick=()=>{const l=[];let skip=0;$('revlist').querySelectorAll('input[data-i]').forEach(el=>{const id=parseObj(el.value);if(id)l.push({x:pending[+el.dataset.i],id});else skip++});if(!l.length){toast('Choose an object for at least one photo');return}$('rev').classList.remove('open');saveP(l,skip)};
 
-// --- Meine Bilder ---
-function renderMine(){const ids=Object.keys(IMG),n=USER.length;$('minesub').textContent=n?`${n} ${n===1?'Bild':'Bilder'} · ${ids.length} ${ids.length===1?'Objekt':'Objekte'}`:'Noch keine eigenen Bilder';
-  $('mempty').hidden=!!n;$('tourbtn2').disabled=!TOUR.length;
-  $('mgrid').innerHTML=ids.map(id=>{const o=OBJ.find(x=>x.id===id),L=IMG[id].list;return `<button data-id="${esc(id)}"><img src="${L[0].thumb}" alt="" loading="lazy"><span>${esc(o?o.name||o.id:id)}</span><small>${L.length>1?L.length+' Bilder':esc(L[0].when)}</small></button>`}).join('');
-  $('datasub').textContent=n?`${n} ${n===1?'Bild':'Bilder'} auf diesem Gerät gespeichert.`:'Noch keine Bilder gespeichert.'}
-$('mgrid').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(!b)return;const id=b.dataset.id,o=OBJ.find(x=>x.id===id);
-  closeSheets();tab('kosmos');if(o){select(o);frame(o)}else{const bd=BODY.find(x=>x.n===id)||(id===SGR.n?SGR:null);if(bd){tab('kosmos');VIEWS.erde();setTimeout(()=>showBody(bd),300)}}});
-$('addbtn').onclick=()=>{forced=null;$('fin').click()};
-$('tourbtn2').onclick=()=>{closeSheets();tab('kosmos');tourGo(0)};
+// After adding: show where the photo belongs, and new milestones
+function celebrate(ids,nw){const id=ids[0],o=OBJ.find(x=>x.id===id),im=IMG[id]&&IMG[id].list[0];if(!im)return;$('cimg').src=im.thumb;$('ctitle').textContent=ids.length>1?plural(ids.length,'photo')+' added':objName(id)+' added';
+  $('ctext').textContent=o?`${ids.length>1?'The first one, '+title(o)+',':'It'} is ${fmt(o.d)} from Earth. ${o.t==='G'?'That is far outside our galaxy.':'It now has its place in the Milky Way.'}`:'It now has its place in the Solar System.';
+  $('cbadge').innerHTML=nw.map(b=>`<div class="badge done">${b.i}<b>${b.n}</b><small>${b.t}</small></div>`).join('');$('cgo').onclick=()=>{$('cele').classList.remove('open');showOnMap(id,true)};$('cok').onclick=()=>$('cele').classList.remove('open');$('cele').classList.add('open')}
+function showOnMap(id,fly){tab('map');const o=OBJ.find(x=>x.id===id);if(o){select(o);frame(o);if(fly)setTimeout(()=>{if(sel===o&&!solo)soloFly(o)},2600)}else{const b=BODY.find(b=>b.n===id)||(id===SGR.n?SGR:null);if(b===SGR)goBH();else if(b){VIEWS.erde();showBody(b)}}}
 
-// --- Sichern / Wiederherstellen ---
+// --- Photos page ---
+const mineSet=()=>{const own=USER.filter(r=>!r.demo);return own.length?own:USER};
+function renderPhotos(){const n=USER.length,own=mineSet(),ids=[...new Set(USER.map(r=>r.obj))],only=n>0&&own[0].demo;$('mempty').hidden=!!n;$('mfull').hidden=!n;$('pseg').hidden=!n;if(!n)pageSeg('p');
+  if(n){const h=USER[0];$('mhero').querySelector('img').src=h.url;$('mhero').querySelector('b').textContent=objName(h.obj);$('mhero').querySelector('span').textContent=[h.demo?'':'Your latest photo',fmtWhen(h.when)].filter(Boolean).join(', ');$('mhero').onclick=()=>viewer(h.key);
+    const fo=own.map(r=>OBJ.find(o=>o.id===r.obj)).filter(Boolean).sort((a,b)=>b.d-a.d)[0];$('mstat').innerHTML=`<div><b>${own.length}</b>${own.length===1?'photo':'photos'}</div><div><b>${new Set(own.map(r=>r.obj)).size}</b>objects</div>${fo?`<div><b>${big(fo.d)}</b>light-years, your farthest</div>`:''}`;
+    $('mdemo').hidden=!only;$('mgrid').innerHTML=ids.map(id=>{const L=IMG[id].list;return `<button data-id="${esc(id)}"><img src="${L[0].thumb}" alt="" loading="lazy"><span>${esc(objName(id))}</span>${L.length>1?`<em>${L.length}</em>`:''}</button>`}).join('')}
+  $('datasub').textContent=n?plural(n,'photo')+' stored on this device.':'No photos stored yet.';$('demobtn').textContent=USER.some(r=>r.demo)?'Remove the sample photos':'Load sample photos';renderColl()}
+$('mgrid').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(b)viewer(IMG[b.dataset.id].list[0].key)});
+$('addbtn').onclick=$('addbtn2').onclick=()=>{forced=null;$('fin').click()};
+$('tourbtn').onclick=()=>{tab('map');tourGo(0)};
+function pageSeg(v){document.querySelectorAll('[data-p]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===v));$('pvp').hidden=v!=='p';$('pvc').hidden=v!=='c'}
+document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{pageSeg(b.dataset.p);$('mine').scrollTop=0});
+
+// --- Collection: Messier album and milestones ---
+const IC={star:'<svg viewBox="0 0 24 24"><path d="M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2z"/></svg>',gal:'<svg viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(-25 12 12)"/><circle cx="12" cy="12" r="2"/></svg>',neb:'<svg viewBox="0 0 24 24"><path d="M6 17a4 4 0 0 1 0-8 6 6 0 0 1 11-1 4.5 4.5 0 0 1 1 9z"/></svg>',clu:'<svg viewBox="0 0 24 24"><circle cx="8" cy="8" r="1.8"/><circle cx="15" cy="7" r="1.3"/><circle cx="12" cy="13" r="2"/><circle cx="6" cy="16" r="1.3"/><circle cx="17" cy="16" r="1.7"/></svg>',sol:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><ellipse cx="12" cy="12" rx="10" ry="4"/></svg>',far:'<svg viewBox="0 0 24 24"><path d="M4 20L20 4M12 4h8v8"/></svg>',num:'<svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 16V8l4 5 4-5v8"/></svg>',both:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/></svg>'};
+const isM=id=>/^M\d+$/.test(id);
+function badges(rs){const ids=new Set(rs.map(r=>r.obj)),os=OBJ.filter(o=>ids.has(o.id)),far=Math.max(0,...os.map(o=>o.d)),m=os.filter(o=>isM(o.id)).length,g=k=>os.filter(o=>grp(o.t)===k).length,pl=[...ids].filter(i=>BODYN.has(i)).length,D=os.map(o=>o.dec/RAD);
+  const b=(i,n,t,v,max)=>({i:IC[i],n,t,v:Math.min(v,max),max,done:v>=max});
+  return [b('star','First light','Add your first photo',rs.length,1),b('neb','Stardust','Photograph a nebula',g('N'),1),b('clu','Good company','Photograph a star cluster',g('O'),1),b('gal','Island universe','Photograph a galaxy',g('G'),1),b('sol','Close to home','Sun, Moon and a planet',(ids.has('Sun')?1:0)+(ids.has('Moon')?1:0)+(pl-(ids.has('Sun')?1:0)-(ids.has('Moon')?1:0)>0?1:0),3),
+    b('far','Deep time','Catch light older than 20 million years',far>=2e7?1:0,1),b('gal','Galaxy hunter','Ten galaxies',g('G'),10),b('neb','Cloud atlas','Ten nebulae',g('N'),10),b('num','Messier starter','10 Messier objects',m,10),b('num','Messier half-way','55 Messier objects',m,55),b('num','Messier complete','All 110 Messier objects',m,110),b('both','Pole to pole','Objects from both celestial hemispheres',(D.some(d=>d>30)?1:0)+(D.some(d=>d<-30)?1:0),2)]}
+function renderColl(){const own=mineSet(),bs=badges(own),ids=new Set(own.map(r=>r.obj)),m=[...ids].filter(isM).length;$('mcount').textContent=m;$('mbar').style.width=(m/110*100)+'%';
+  $('mbadges').innerHTML=bs.slice().sort((a,b)=>b.done-a.done||(b.v/b.max)-(a.v/a.max)).map(b=>`<div class="badge${b.done?' done':''}">${b.i}<b>${b.n}</b><small>${b.t}${!b.done&&b.max>1?` (${b.v}/${b.max})`:''}</small></div>`).join('');
+  $('malbum').innerHTML=Array.from({length:110},(_,i)=>{const id='M'+(i+1),r=own.find(r=>r.obj===id);return `<button data-id="${id}" aria-label="${esc(objLabel(id))}${r?', photographed':''}" ${r?`class="has" style="background-image:url(${r.turl})"`:''}><span>${i+1}</span></button>`}).join('')}
+$('malbum').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(!b)return;const id=b.dataset.id;if(b.classList.contains('has'))viewer(IMG[id].list[0].key);else obsOpen(id)});
+
+// --- Full-screen viewer: swipe through your photos ---
+let vList=[],vCur=0;
+function viewer(key){const k0=USER.findIndex(r=>r.key===key);if(k0<0)return;const ids=[...new Set(USER.map(r=>r.obj))];vList=ids.flatMap(id=>USER.filter(r=>r.obj===id));vCur=vList.findIndex(r=>r.key===key);
+  $('vwrap').innerHTML=vList.map(r=>`<div class="sl"><img data-src="${r.url}" alt="${esc(objName(r.obj))}"></div>`).join('');$('view').classList.add('open');document.body.classList.add('covered');layOpen('view',()=>{$('view').classList.remove('open');document.body.classList.remove('covered');$('vwrap').innerHTML=''});
+  $('vwrap').scrollLeft=vCur*$('vwrap').clientWidth;vCap()}
+function vCap(){const r=vList[vCur];if(!r)return;[vCur-1,vCur,vCur+1].forEach(i=>{const im=$('vwrap').children[i]&&$('vwrap').children[i].firstChild;if(im&&!im.src)im.src=im.dataset.src});
+  const o=OBJ.find(x=>x.id===r.obj);$('vt').textContent=objName(r.obj);$('vs').textContent=[o?fmt(o.d)+' away':'',fmtWhen(r.when),r.note].filter(Boolean).join(' · ');$('vn').textContent=(vCur+1)+' / '+vList.length}
+$('vwrap').addEventListener('scroll',()=>{const i=Math.round($('vwrap').scrollLeft/Math.max(1,$('vwrap').clientWidth));if(i!==vCur&&vList[i]){const z=$('vwrap').children[vCur];if(z)z.classList.remove('zoom');vCur=i;vCap()}},{passive:true});
+let vTap=0;$('vwrap').addEventListener('click',e=>{const now=Date.now(),s=e.target.closest('.sl');if(s&&now-vTap<320){s.classList.toggle('zoom');if(s.classList.contains('zoom')){const r=s.getBoundingClientRect();s.scrollLeft=(e.clientX-r.left)/r.width*(s.scrollWidth-s.clientWidth);s.scrollTop=(e.clientY-r.top)/r.height*(s.scrollHeight-s.clientHeight)}vTap=0}else vTap=now});
+addEventListener('keydown',e=>{if(!$('view').classList.contains('open'))return;const w=$('vwrap');if(e.key==='ArrowRight')w.scrollBy({left:w.clientWidth,behavior:'smooth'});if(e.key==='ArrowLeft')w.scrollBy({left:-w.clientWidth,behavior:'smooth'});if(e.key==='Escape')layClose('view')});
+$('vx').onclick=()=>layClose('view');$('vshare').onclick=()=>shareOpen(vList[vCur].key);$('vmap').onclick=()=>{const id=vList[vCur].obj;layClose('view');showOnMap(id)};
+$('vdel').onclick=async()=>{const r=vList[vCur];if(!await ask('Delete this photo?','It is removed from Kosmolog on this device. Your original file stays where it is.','Delete'))return;layClose('view');await DB.del(r.key);await loadUser();toast('Photo deleted')};
+
+// --- Share picture: photo, distance and place in the galaxy ---
+let shFile=null;
+async function shareOpen(key){const r=USER.find(r=>r.key===key);if(!r)return;shFile=null;$('shbtn').disabled=$('shsave').disabled=true;$('shimg').removeAttribute('src');$('share').classList.add('open');layOpen('share',()=>$('share').classList.remove('open'));
+  try{const b=await sharePic(r);shFile=new File([b],'kosmolog-'+objName(r.obj).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')+'.jpg',{type:'image/jpeg'});$('shimg').src=URL.createObjectURL(b);$('shsave').disabled=false;const can=navigator.canShare&&navigator.canShare({files:[shFile]});$('shbtn').hidden=!can;$('shbtn').disabled=!can;$('shsave').classList.toggle('main',!can)}catch(e){layClose('share');toast('The picture could not be created')}}
+async function sharePic(r){const W=1080,H=1350,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d'),im=await decode(r.blob),o=OBJ.find(q=>q.id===r.obj),F='"Space Grotesk",sans-serif';try{await Promise.all([document.fonts.load('700 80px "Space Grotesk"'),document.fonts.load('500 30px "Space Grotesk"')])}catch(e){}
+  x.fillStyle='#04060b';x.fillRect(0,0,W,H);const PH=1080,k=Math.max(W/im.width,PH/im.height),w=im.width*k,h=im.height*k;x.save();x.beginPath();x.rect(0,0,W,PH);x.clip();x.drawImage(im,(W-w)/2,(PH-h)/2,w,h);x.restore();
+  const g=x.createLinearGradient(0,620,0,PH);g.addColorStop(0,'rgba(4,6,11,0)');g.addColorStop(1,'rgba(4,6,11,1)');x.fillStyle=g;x.fillRect(0,620,W,PH-619);
+  const tw=o?W-460:W-128,name=objName(r.obj);let fs=88;x.fillStyle='#fff';const wrap=(t,mw)=>{const L=[];let l='';t.split(' ').forEach(q=>{if(x.measureText(l+' '+q).width>mw&&l){L.push(l);l=q}else l=l?l+' '+q:q});L.push(l);return L};let L;do{x.font=`700 ${fs}px ${F}`;L=wrap(name,tw);fs-=4}while((L.length>2||L.some(l=>x.measureText(l).width>tw))&&fs>40);fs+=4;
+  let y=1096-(L.length-1)*fs*1.02;L.forEach(l=>{x.fillText(l,64,y);y+=fs*1.02});y+=2;
+  x.font=`500 33px ${F}`;x.fillStyle='#b9c6da';if(o){const s1=(o.name?o.id+', ':'')+typeLine(o).toLowerCase().replace(/ in (.*)$/,()=>o.con?' in '+o.con:'');wrap(s1,tw).forEach(l=>{x.fillText(l,64,y);y+=42});x.fillStyle='#8fd0ff';x.font=`700 38px ${F}`;wrap(fmt(o.d).replace(' ly',' light-years away'),tw).forEach(l=>{x.fillText(l,64,y+10);y+=46})}else x.fillText('Our Solar System',64,y);
+  if(o){const R=150,cx=W-64-R,cy=1130;x.save();x.beginPath();x.arc(cx,cy,R,0,7);x.fillStyle='#05080f';x.fill();x.clip();const gal=o.t==='G'&&o.gcd>R0,sz=gal?110:R*2.35,q=sz/120;x.globalCompositeOperation='lighter';x.drawImage(MWCV,cx-sz/2,cy-sz/2,sz,sz);x.globalCompositeOperation='source-over';const e=[cx-R_SUN*q,cy];
+    if(!gal){const p=[cx+o.real[0]*q,cy-o.real[1]*q];x.strokeStyle='#8fd0ff';x.lineWidth=3;x.beginPath();x.moveTo(...e);x.lineTo(...p);x.stroke();x.fillStyle='#fff';x.beginPath();x.arc(...e,5,0,7);x.fill();x.fillStyle=TYPES[o.t][1];x.beginPath();x.arc(...p,9,0,7);x.fill();x.strokeStyle='#fff';x.lineWidth=2.5;x.stroke()}
+    else{const a=Math.atan2(-o.real[1],o.real[0]),p=[cx+Math.cos(a)*(R-30),cy+Math.sin(a)*(R-30)];x.strokeStyle='#8fd0ff';x.lineWidth=3;x.setLineDash([7,7]);x.beginPath();x.moveTo(...e);x.lineTo(...p);x.stroke();x.setLineDash([]);x.fillStyle='#fff';x.beginPath();x.arc(...e,4,0,7);x.fill();x.fillStyle=TYPES.G[1];x.beginPath();x.arc(...p,11,0,7);x.fill();x.strokeStyle='#fff';x.lineWidth=2.5;x.stroke()}
+    x.restore();x.strokeStyle='rgba(255,255,255,.35)';x.lineWidth=2;x.beginPath();x.arc(cx,cy,R,0,7);x.stroke();x.font=`500 24px ${F}`;x.fillStyle='#93a0b4';x.textAlign='center';x.fillText(gal?'beyond the Milky Way':'its place in the Milky Way',cx,cy+R+36);x.textAlign='left'}
+  x.font=`500 25px ${F}`;x.fillStyle='#7d8aa0';x.fillText('Kosmolog',64,H-34);x.font=`500 21px ${F}`;x.fillStyle='#5f6c83';x.fillText('maxerial-thorsten.github.io/astroraef/kosmolog',190,H-34);return new Promise((a,b)=>c.toBlob(q=>q?a(q):b(),'image/jpeg',.9))}
+const saveFile=(f)=>{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)};
+$('shbtn').onclick=async()=>{try{await navigator.share({files:[shFile]});layClose('share')}catch(e){if(e.name!=='AbortError')toast('Sharing is not possible here. Save the picture instead.')}};
+$('shsave').onclick=()=>{saveFile(shFile);toast('Picture saved')};$('shx').onclick=()=>layClose('share');
+
+// --- Backup ---
 const b64=b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)});
-$('expbtn').onclick=async()=>{const recs=await DB.all();if(!recs.length){toast('Noch nichts zu sichern');return}toast('Sicherung wird erstellt …',10000);
-  const data={app:'kosmolog',v:1,exported:new Date().toISOString(),loc:LOC,images:[]};
-  for(const r of recs)data.images.push({key:r.key,obj:r.obj,when:r.when,note:r.note,added:r.added,demo:!!r.demo,img:await b64(r.blob)});
-  const name='kosmolog-sicherung-'+new Date().toISOString().slice(0,10)+'.json',file=new File([JSON.stringify(data)],name,{type:'application/json'});
-  try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Kosmolog-Sicherung'});toast('Sicherung bereit');return}}catch(e){if(e.name==='AbortError'){toast('Abgebrochen');return}}
-  const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast('Sicherung gespeichert: '+name,4000)};
+$('expbtn').onclick=async()=>{const recs=(await DB.all()).filter(r=>!r.demo);if(!recs.length){toast('There are no photos of your own to back up yet');return}toast('Creating the backup …',20000);const parts=['{"app":"kosmolog","v":2,"exported":'+JSON.stringify(new Date().toISOString())+',"loc":'+JSON.stringify(LOC)+',"scope":'+JSON.stringify(SC)+',"images":['];
+  for(let i=0;i<recs.length;i++){const r=recs[i];parts.push((i?',':'')+JSON.stringify({key:r.key,obj:MIG[r.obj]||r.obj,when:r.when,note:r.note,added:r.added,img:await b64(r.blob)}))}parts.push(']}');
+  const file=new File(parts,'kosmolog-backup-'+new Date().toISOString().slice(0,10)+'.json',{type:'application/json'});saveFile(file);toast('Backup saved to your downloads: '+file.name,4500)};
 $('impbtn').onclick=()=>$('fimp').click();
 $('fimp').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
-  try{const data=JSON.parse(await f.text());if(data.app!=='kosmolog')throw new Error('Keine Kosmolog-Sicherung');toast('Wird wiederhergestellt …',10000);
-    const have=new Set((await DB.all()).map(r=>r.key));let n=0;
-    for(const im of data.images||[]){if(have.has(im.key)||!known(im.obj))continue;const blob=await (await fetch(im.img)).blob(),thumb=await shrink(await decode(blob),360,.8);
-      await DB.put({key:im.key,obj:im.obj,when:im.when,note:im.note,added:im.added||Date.now(),demo:im.demo,blob,thumb});n++}
-    if(data.loc&&!LOC.set&&data.loc.lat!=null)setLoc(data.loc);await loadUser();toast(n+' '+(n===1?'Bild':'Bilder')+' wiederhergestellt')}
-  catch(err){toast('Wiederherstellen fehlgeschlagen: '+err.message,5000)}});
-$('wipebtn').onclick=async()=>{if(!USER.length){toast('Keine Bilder vorhanden');return}if(!await ask('Alle Bilder löschen?',`${USER.length} Bilder werden von diesem Gerät entfernt. Mach vorher eine Sicherung, wenn du sie behalten willst.`,'Alle löschen'))return;
-  for(const r of USER)await DB.del(r.key);await loadUser();toast('Alle Bilder gelöscht')};
+  try{const data=JSON.parse(await f.text());if(data.app!=='kosmolog')throw new Error('this is not a Kosmolog backup');toast('Restoring …',20000);const have=new Set((await DB.all()).map(r=>r.key));let n=0;
+    for(const im of data.images||[]){const obj=MIG[im.obj]||im.obj;if(have.has(im.key)||!known(obj))continue;const blob=await (await fetch(im.img)).blob(),thumb=await shrink(await decode(blob),360,.8);await DB.put({key:im.key,obj,when:im.when,note:im.note,added:im.added||Date.now(),demo:im.demo,blob,thumb});n++}
+    if(data.loc&&data.loc.set&&!LOC.set)setLoc(data.loc,true);if(data.scope&&data.scope.set&&!SC.set)setScope(data.scope);await loadUser();toast(plural(n,'photo')+' restored')}
+  catch(err){toast('Restoring failed: '+err.message,5000)}});
+$('wipebtn').onclick=async()=>{if(!USER.length){toast('There are no photos');return}if(!await ask('Delete all photos?',`${plural(USER.length,'photo')} will be removed from this device. Create a backup first if you want to keep them.`,'Delete all'))return;for(const r of USER)await DB.del(r.key);await loadUser();toast('All photos deleted')};
 
-// --- Beispielbilder (AstroRaef) ---
-const DEMO=[['m31','2026-08-14','M31','Endbearbeitung'],['m31b','2026-08-14','M31','Mosaik, 600 × 10 s'],['m81','2026-03-15','M81','M81 und M82'],['m51','2026-04-05','M51',''],['m51b','2026-04-05','M51','Version 3'],['m16','2026-07-07','M16','Version 3'],['m16b','2026-07-07','M16','Version 1'],
-  ['ngc6992','2026-09-13','NGC 6992',''],['ngc6992b','2026-08-14','NGC 6992','Mosaik, 495 × 10 s'],['rosette','2026-03-13','NGC 2237',''],['rosetteb','2026-03-13','NGC 2237','Version 13'],['ic434','2026-03-09','IC 434',''],['ic434b','2026-03-09','IC 434','Hochformat'],
-  ['leo','2026-03-21','NGC 3628','Leo-Triplett'],['leob','2026-04-04','M66','170 × 20 s'],['m106','2026-03-20','M106',''],['m42','2026-02-20','M42',''],['m45','2026-03-06','M45',''],['sonne','2026-03-08','Sonne','Weisslicht mit Sonnenfilter'],['jupiter','2026-02-27','Jupiter',''],['mond','2026-03-06','Mond','Vollmond']];
-async function loadDemo(){const have=new Set(USER.map(r=>r.key));toast('Beispielbilder werden geladen …',15000);let n=0;
-  for(const [f,w,obj,note] of DEMO){const key='demo-'+f;if(have.has(key))continue;try{const r=await fetch('../kosmos/img/'+f+'.jpg');if(!r.ok)throw 0;const blob=await r.blob(),thumb=await shrink(await decode(blob),360,.8);
-    await DB.put({key,obj,when:w+'T21:00:00',note:'Beispiel AstroRaef'+(note?' · '+note:''),added:Date.now(),demo:true,blob,thumb});n++}catch(e){}}
-  await loadUser();toast(n?`${n} Beispielbilder geladen. Du kannst sie unter «Mehr» wieder entfernen.`:'Beispielbilder sind schon geladen oder gerade nicht erreichbar.',4500);demoBtn()}
-async function dropDemo(){for(const r of USER.filter(r=>r.demo))await DB.del(r.key);await loadUser();toast('Beispielbilder entfernt');demoBtn()}
-function demoBtn(){const has=USER.some(r=>r.demo);$('demobtn').textContent=has?'Beispielbilder entfernen':'Beispielbilder von AstroRaef laden'}
-$('demobtn').onclick=()=>USER.some(r=>r.demo)?dropDemo():loadDemo();$('demobtn2').onclick=loadDemo;
+// --- Sample photos ---
+async function loadDemo(){const have=new Set(USER.map(r=>r.key));toast('Loading sample photos …',30000);let n=0;
+  await Promise.all(DEMO.map(async([f,w,obj])=>{const key='demo-'+f;if(have.has(key))return;try{const r=await fetch('../kosmos/img/'+f+'.jpg');if(!r.ok)return;const blob=await r.blob(),thumb=await shrink(await decode(blob),360,.8);await DB.put({key,obj,when:w+'T21:00:00',note:'',added:0,demo:true,blob,thumb});n++}catch(e){}}));
+  await loadUser();toast(n?'Sample photos loaded. You can remove them under More.':'The sample photos cannot be reached right now.',3500)}
+async function dropDemo(){for(const r of USER.filter(r=>r.demo))await DB.del(r.key);await loadUser();toast('Sample photos removed')}
+$('demobtn').onclick=()=>USER.some(r=>r.demo)?dropDemo():loadDemo();$('demobtn2').onclick=loadDemo;$('mdrop').onclick=dropDemo;
 
-// --- Standort ---
-function setLoc(l,quiet){LOC={name:l.name||'Mein Standort',lat:+l.lat,lon:+l.lon,set:true};LAT=LOC.lat*RAD;LON=LOC.lon;try{localStorage.setItem('kosmolog-loc',JSON.stringify(LOC))}catch(e){}
-  placeText();NIGHT=null;if(skyOn)night();if(pOn)pDraw();if(!quiet)toast('Standort: '+LOC.name)}
-function placeText(){const nm=LOC.name;document.querySelectorAll('.place').forEach(e=>e.textContent=nm);
-  const c=`${Math.abs(LOC.lat).toFixed(2).replace('.',',')}° ${LOC.lat>=0?'N':'S'}, ${Math.abs(LOC.lon).toFixed(2).replace('.',',')}° ${LOC.lon>=0?'O':'W'}`;
-  $('locnow').innerHTML=`<b>${esc(nm)}</b> <span style="color:var(--mute);font-size:13px">${c}${LOC.set?'':' · Standard'}</span>`;$('latin').value=LOC.lat;$('lonin').value=LOC.lon;$('namein').value=LOC.set?nm:''}
-async function revName(lat,lon){try{const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}&zoom=10&accept-language=de`);const j=await r.json(),a=j.address||{};
-  return a.city||a.town||a.village||a.municipality||a.county||a.state||null}catch(e){return null}}
-function gps(){if(!navigator.geolocation){toast('Standort ist in diesem Browser nicht verfügbar');return}toast('Standort wird bestimmt …',10000);
-  navigator.geolocation.getCurrentPosition(async p=>{const lat=+p.coords.latitude.toFixed(3),lon=+p.coords.longitude.toFixed(3);setLoc({name:'Mein Standort',lat,lon},true);const n=await revName(lat,lon);if(n)setLoc({name:n,lat,lon},true);toast('Standort: '+LOC.name)},
-    e=>toast(e.code===1?'Standortzugriff abgelehnt. Du kannst den Ort unter «Mehr» auch suchen.':'Standort konnte nicht bestimmt werden',4500),{enableHighAccuracy:false,timeout:15000,maximumAge:6e5})}
-$('gpsbtn').onclick=gps;
+// --- Place and telescope ---
+function setLoc(l,quiet){LOC={name:l.name||'My place',lat:+l.lat,lon:+l.lon,set:true};LAT=LOC.lat*RAD;LON=LOC.lon;try{localStorage.setItem('kosmolog-loc',JSON.stringify(LOC))}catch(e){}NIGHT=null;PICKS=[];placeText();refresh();if(!quiet)toast('Place set: '+LOC.name)}
+function setScope(s){SC={...s,set:true};try{localStorage.setItem('kosmolog-scope',JSON.stringify(SC))}catch(e){}if(NIGHT)OBJ.forEach(o=>o.J=null);PICKS=[];scopeUI();refresh()}
+function refresh(){const m=document.body.dataset.mode;if(m==='tonight')tonight();if(m==='sky'){needNight();tonight();skyBand();skyAt(skyM)}}
+function placeText(){document.querySelectorAll('.place').forEach(e=>e.textContent=LOC.name);const c=`${Math.abs(LOC.lat).toFixed(2)}° ${LOC.lat>=0?'N':'S'}, ${Math.abs(LOC.lon).toFixed(2)}° ${LOC.lon>=0?'E':'W'}`;$('locnow').innerHTML=`<b>${esc(LOC.name)}</b><small>${c}${LOC.set?'':', example'}</small>`;$('latin').value=LOC.lat;$('lonin').value=LOC.lon;$('namein').value=LOC.set?LOC.name:''}
+function scopeUI(){$('scsel').innerHTML=SCOPES.map(s=>`<option value="${s[0]}" ${s[0]===SC.id?'selected':''}>${s[1]}</option>`).join('');$('scown').hidden=SC.id!=='own';$('scw').value=SC.w;$('sch').value=SC.h;$('scinfo').textContent=`Field of view ${SC.w}° × ${SC.h}°`;$('scname').textContent=SC.n}
+$('scsel').onchange=e=>{const s=SCOPES.find(s=>s[0]===e.target.value);setScope({id:s[0],n:s[1],w:s[2],h:s[3]})};
+const ownFov=()=>{const f=v=>parseFloat(String(v).replace(',','.')),a=f($('scw').value),b=f($('sch').value);if(a>0&&b>0&&a<60&&b<60)setScope({id:'own',n:'My own setup',w:Math.max(a,b),h:Math.min(a,b)});else toast('Enter the field of view in degrees')};$('scw').onchange=$('sch').onchange=ownFov;
+async function revName(lat,lon){try{const j=await (await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}&zoom=10&accept-language=en`)).json(),a=j.address||{};return a.city||a.town||a.village||a.municipality||a.county||a.state||null}catch(e){return null}}
+function gps(){if(!navigator.geolocation){toast('This browser cannot share your location');return}toast('Finding your location …',12000);
+  navigator.geolocation.getCurrentPosition(async p=>{const lat=+p.coords.latitude.toFixed(2),lon=+p.coords.longitude.toFixed(2);setLoc({name:'My place',lat,lon},true);const n=await revName(lat,lon);if(n)setLoc({name:n,lat,lon},true);toast('Place set: '+LOC.name)},
+    e=>toast(e.code===1?'Location access was declined. You can search for your place under More.':'Your location could not be found',4500),{enableHighAccuracy:false,timeout:15000,maximumAge:6e5})}
+$('gpsbtn').onclick=$('gpsbtn2').onclick=gps;$('locother').onclick=$('tplace').onclick=()=>{tab('more');$('locq').scrollIntoView({block:'center'})};$('tscope').onclick=()=>{tab('more');$('scsel').scrollIntoView({block:'center'})};
 let lqT=null;$('locq').addEventListener('input',e=>{clearTimeout(lqT);const q=e.target.value.trim();if(q.length<3){$('locres').innerHTML='';return}
-  lqT=setTimeout(async()=>{try{const r=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&accept-language=de&q='+encodeURIComponent(q));const j=await r.json();
-    $('locres').innerHTML=j.length?j.map(x=>`<button class="res" data-lat="${+x.lat}" data-lon="${+x.lon}" data-n="${esc(x.name||x.display_name.split(',')[0])}">${esc(x.name||x.display_name.split(',')[0])}<small>${esc(x.display_name)}</small></button>`).join(''):'<p class="sub">Nichts gefunden.</p>'}
-    catch(err){$('locres').innerHTML='<p class="sub">Ortssuche gerade nicht erreichbar. Gib die Koordinaten von Hand ein.</p>'}},450)});
-$('locres').addEventListener('click',e=>{const b=e.target.closest('.res');if(!b)return;setLoc({name:b.dataset.n,lat:b.dataset.lat,lon:b.dataset.lon});$('locres').innerHTML='';$('locq').value=''});
-$('locsave').onclick=()=>{const lat=parseFloat(String($('latin').value).replace(',','.')),lon=parseFloat(String($('lonin').value).replace(',','.'));
-  if(!(Math.abs(lat)<=90&&Math.abs(lon)<=180)){toast('Bitte gültige Koordinaten eingeben (Breite −90 bis 90, Länge −180 bis 180)',4500);return}setLoc({name:$('namein').value.trim()||'Mein Standort',lat,lon})};
+  lqT=setTimeout(async()=>{try{const j=await (await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&accept-language=en&q='+encodeURIComponent(q))).json();
+    $('locres').innerHTML=j.length?j.map(x=>`<button class="res" data-lat="${+x.lat}" data-lon="${+x.lon}" data-n="${esc(x.name||x.display_name.split(',')[0])}">${esc(x.name||x.display_name.split(',')[0])}<small>${esc(x.display_name)}</small></button>`).join(''):'<p class="sub">Nothing found.</p>'}
+    catch(err){$('locres').innerHTML='<p class="sub">The place search cannot be reached. Enter the coordinates by hand.</p>'}},600)});
+$('locres').addEventListener('click',e=>{const b=e.target.closest('.res');if(!b)return;setLoc({name:b.dataset.n,lat:(+b.dataset.lat).toFixed(3),lon:(+b.dataset.lon).toFixed(3)});$('locres').innerHTML='';$('locq').value=''});
+$('locsave').onclick=()=>{const f=v=>parseFloat(String(v).replace(',','.')),lat=f($('latin').value),lon=f($('lonin').value);if(!(Math.abs(lat)<=90&&Math.abs(lon)<=180)){toast('Latitude goes from −90 to 90, longitude from −180 to 180',4500);return}setLoc({name:$('namein').value.trim()||'My place',lat,lon})};
 
-// --- Anzeige-Filter ---
-function drawLegend(){$('filters').innerHTML=GROUPS.map(([g,n2,ts])=>`<button class="chip" data-g="${g}" aria-pressed="${vis[g]}"><i style="background:${TYPES[ts[0]][1]}"></i>${n2}</button>`).join('')+`<button class="chip" id="picbtn" aria-pressed="${showPics}">Fotos im Raum</button>`}
-$('filters').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(b){vis[b.dataset.g]=!vis[b.dataset.g];paint()}if(e.target.closest('#picbtn')){showPics=!showPics;try{localStorage.setItem('kosmos-pics',showPics?'1':'0')}catch(_){}drawLegend()}});
+// --- What the map shows ---
+try{const v=JSON.parse(localStorage.getItem('kosmolog-vis')||'null');if(v)['G','N','O'].forEach(k=>{if(k in v)vis[k]=!!v[k]})}catch(e){}
+function filters(){$('filters').innerHTML=GROUPS.map(([g,n])=>`<label class="sw"><span>${n}</span><input type="checkbox" role="switch" data-g="${g}" ${vis[g]?'checked':''}></label>`).join('')+`<label class="sw"><span>Photos on the map and in the sky</span><input type="checkbox" role="switch" data-g="pics" ${showPics?'checked':''}></label>`}
+$('filters').addEventListener('change',e=>{const g=e.target.dataset.g,on=e.target.checked;try{if(g==='pics'){showPics=on;localStorage.setItem('kosmos-pics',on?'1':'0')}else{vis[g]=on;localStorage.setItem('kosmolog-vis',JSON.stringify(vis))}}catch(_){}PICKS=[];paint()});
 
-// --- Navigation ---
-function closeSheets(){['mine','set','obs'].forEach(id=>$(id).classList.remove('open'));if(skyOn)skyClose();if(pOn){pOn=false;$('plan').classList.remove('open');compass(false)}}
-function tab(t){document.body.dataset.mode=t;document.querySelectorAll('.nav [data-tab]').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===t))}
-document.querySelector('.nav').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;const t=b.dataset.tab;closeSheets();tab(t);if(ti>=0)tourEnd();
-  if(t!=='kosmos')select(null);
-  if(t==='heute')skyOpen();else if(t==='himmel')planOpen();else if(t==='bilder')$('mine').classList.add('open');else if(t==='mehr'){$('set').classList.add('open');placeText()}});
-document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>{b.closest('.sheet').classList.remove('open');tab('kosmos')}));
-$('skyx').addEventListener('click',()=>tab('kosmos'));$('px').addEventListener('click',()=>{tab('kosmos');compass(false)});
+// --- Tabs ---
+function tab(t){if(ti>=0)tourEnd();while(LAY.length)layClose(LAY[0].id);clusterClose();find('');if(t!=='map')select(null);const was=document.body.dataset.mode;document.body.dataset.mode=t;document.querySelectorAll('.nav [data-tab]').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===t));
+  ['tonight','mine','set'].forEach(id=>$(id).classList.toggle('open',{tonight:'tonight',mine:'photos',set:'more'}[id]===t));if(was==='sky'&&t!=='sky')skyHide();
+  if(t==='tonight'){tonight();$('tonight').scrollTop=0}else if(t==='sky')skyShow();else if(t==='photos'){$('mine').scrollTop=0}else if(t==='more')placeText();else if(was!=='map')label()}
+document.querySelector('.nav').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b)tab(b.dataset.tab)});
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>tab('map'));$('topick').onclick=()=>tab('sky');
 
-// --- Kompass: Handy an den Himmel halten ---
-let compOn=false,cGot=false;
-function onOri(e){let h=e.webkitCompassHeading;if(h==null){if(e.absolute&&e.alpha!=null)h=(360-e.alpha)%360;else if(e.type==='deviceorientationabsolute'&&e.alpha!=null)h=(360-e.alpha)%360;else return}
-  if(e.beta==null)return;cGot=true;const alt=Math.max(-10,Math.min(89,e.beta-90)),d=((h-pAz+540)%360)-180;pAz=(pAz+d*.25+360)%360;pAlt+=(alt-pAlt)*.25;if(pOn)requestAnimationFrame(pDraw)}
-async function compass(on){if(on===compOn)return;compOn=on;$('pcomp').setAttribute('aria-pressed',on);
-  if(!on){removeEventListener('deviceorientationabsolute',onOri);removeEventListener('deviceorientation',onOri);return}
-  try{if(typeof DeviceOrientationEvent!=='undefined'&&DeviceOrientationEvent.requestPermission){const p=await DeviceOrientationEvent.requestPermission();if(p!=='granted'){toast('Ohne Zugriff auf die Bewegungssensoren geht der Kompass nicht');compOn=false;$('pcomp').setAttribute('aria-pressed',false);return}}}catch(e){}
-  cGot=false;addEventListener('deviceorientationabsolute',onOri);addEventListener('deviceorientation',onOri);pFov=70;toast('Halte das Handy in den Himmel',2500);
-  setTimeout(()=>{if(compOn&&!cGot){toast('Dieses Gerät liefert keine Kompassdaten');compass(false)}},2500)}
-$('pcomp').addEventListener('click',()=>compass(!compOn));
-
-// --- Installieren ---
-let instEv=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;$('instbtn').hidden=false});
+// --- Install and update ---
+let instEv=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;$('instbtn').hidden=false;$('insthint').hidden=true});
 $('instbtn').onclick=async()=>{if(!instEv)return;instEv.prompt();await instEv.userChoice;instEv=null;$('instbtn').hidden=true};
-if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)$('insthint').textContent='Kosmolog läuft als installierte App.';
+if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)$('instsec').hidden=true;
+$('introbtn').onclick=()=>{tab('map');introStart();if(!USER.length)rebuildIMG()};
+$('iown').onclick=()=>{introEnd();tab('photos')};$('idemo').onclick=()=>{introEnd();if(!USER.some(r=>r.demo))loadDemo()};
 
 // --- Start ---
-(async()=>{const ok=await DB.open();if(!ok)toast('Bilder können in diesem Browser nicht dauerhaft gespeichert werden (privater Modus?)',5000);
-  try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
-  $('objs2').innerHTML=[...BODYN].map(n=>`<option value="${n}">`).join('')+OBJ.map(o=>`<option value="${o.id}${o.name?' – '+esc(o.name):''}">`).join('');
-  placeText();await loadUser();demoBtn();
-  let seen=false;try{seen=localStorage.getItem('kosmolog-seen')==='1'}catch(e){}
-  if(!seen){$('welcome').classList.add('open');const done=()=>{$('welcome').classList.remove('open');try{localStorage.setItem('kosmolog-seen','1')}catch(e){}};
-    $('wgps').onclick=()=>{done();gps()};$('wdemo').onclick=()=>{done();loadDemo()};$('wskip').onclick=done}
-  if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(rl)return;rl=true;location.reload()})}})();
-
-// --- Planungskarte für «Heute Nacht» und «Himmel»: wann und wo, ohne Bilder-Upload ---
-let obsO=null;
-const sep=(a,b)=>Math.acos(Math.max(-1,Math.min(1,Math.sin(a[1])*Math.sin(b[1])+Math.cos(a[1])*Math.cos(b[1])*Math.cos(a[0]-b[0]))))/RAD;
-const DIR=['N','NO','O','SO','S','SW','W','NW'],dirOf=az=>DIR[Math.round(az/45)%8];
-function obsOpen(id){const o=OBJ.find(x=>x.id===id);if(!o)return;if(!NIGHT)night();obsO=o;
-  $('obn').textContent=o.name||o.id;$('obi').textContent=[o.name?o.id:null,TYPES[o.t][0],o.con].filter(Boolean).join(' · ');
-  const n=IMG[o.id]?IMG[o.id].list.length:0;$('obstat').className='ostat'+(n?' yes':'');$('obstat').textContent=n?`📷 ${n} eigene${n===1?'s Bild':' Bilder'}`:'Noch nicht fotografiert';
-  const P=NIGHT.pts.map(p=>({...p,a:altaz(o.ra,o.dec,p.d)[0]})),dk=P.filter(p=>p.sun<-12),hi=dk.filter(p=>p.a>=30);
-  const best=dk.reduce((b,p)=>!b||p.a>b.a?p:b,null);
-  const az=best?altaz(o.ra,o.dec,best.d)[1]:0,mp=best?moonPos(best.d):null,md=best?sep([o.ra,o.dec],mp.eq):null;
-  const cell=(k,v)=>`<div>${k}<b>${v}</b></div>`;
-  $('obg').innerHTML=(best&&best.a>0?cell('Am höchsten',`${hhmm(best.d)} · ${Math.round(best.a)}° ${dirOf(az)}`):cell('Am höchsten','nachts unter dem Horizont'))+
-    cell('Höher als 30°',hi.length?hhmm(hi[0].d)+' – '+hhmm(hi[hi.length-1].d):'heute nicht')+
-    cell('Helligkeit',o.mag!=null?String(o.mag).replace('.',',')+' mag':'–')+
-    cell('Grösse am Himmel',o.size?(o.size[0]>=60?(o.size[0]/60).toFixed(1).replace('.',',')+'°':Math.round(o.size[0])+'′'):'–')+
-    cell('Abstand zum Mond',md!=null?Math.round(md)+'° · '+Math.round(mp.ill*100)+' %':'–')+
-    cell('Entfernung',o.d?fmt(o.d):'–');
-  // Höhenkurve
-  const X=m=>20+m/840*292,Y=a=>96-Math.max(-5,a)/90*86;let g='';
-  P.forEach((p,i)=>{if(i&&(p.sun<-12)){g+=`<rect x="${X(P[i-1].m)}" y="10" width="${X(p.m)-X(P[i-1].m)+.5}" height="86" fill="#0e1a33"/>`}});
-  [0,30,60].forEach(a=>g+=`<line x1="20" x2="312" y1="${Y(a)}" y2="${Y(a)}" stroke="${a?'#2a3650':'#56627a'}" stroke-dasharray="${a?'3 4':''}"/><text x="16" y="${Y(a)+3}" text-anchor="end">${a}°</text>`);
-  g+=`<polyline points="${P.map(p=>X(p.m).toFixed(1)+','+Y(p.a).toFixed(1)).join(' ')}" fill="none" stroke="${n?TYPES[o.t][1]:'#ffd36b'}" stroke-width="2.4" stroke-linejoin="round"/>`;
-  for(let i=0;i<P.length;i+=18)g+=`<text x="${X(P[i].m)}" y="108" text-anchor="middle">${hhmm(P[i].d)}</text>`;
-  const tm=(skyT-T0)/6e4;if(tm>=0&&tm<=840)g+=`<line x1="${X(tm)}" x2="${X(tm)}" y1="8" y2="96" stroke="#7fc4ff" stroke-width="1.2"/>`;
-  $('obc').innerHTML=g;$('obcl').textContent='Dunkelblau = richtig dunkel · blaue Linie = gewählte Uhrzeit';
-  $('obs').classList.add('open');$('obs').scrollTop=0;if(skyOn)drawSky()}
-$('obsx').onclick=()=>$('obs').classList.remove('open');
-$('obsky').onclick=()=>{const o=obsO;if(!o)return;const dk=NIGHT.pts.filter(p=>p.sun<-12),b=dk.reduce((b,p)=>{const a=altaz(o.ra,o.dec,p.d)[0];return !b||a>b.a?{p,a}:b},null);
-  $('obs').classList.remove('open');if(skyOn)skyClose();tab('himmel');planOpen();
-  if(b&&b.a>0){$('tslider').value=$('pslider').value=b.p.m;skyAt(b.p.m)}const [a,z]=altaz(o.ra,o.dec,skyT);pAz=z;pAlt=Math.min(70,Math.max(5,a));pFov=60;pDraw()};
-$('obmap').onclick=()=>{const o=obsO;if(!o)return;closeSheets();tab('kosmos');select(o);frame(o)};
-document.body.dataset.mode='kosmos';
+addEventListener('resize',()=>{size();if(pOn)pDraw()});size();document.body.dataset.mode='map';filters();placeText();scopeUI();
+(async()=>{const ok=await DB.open();if(!ok)toast('This browser cannot keep photos permanently (private mode?)',5000);
+  $('objs2').innerHTML=[...BODYN].map(n=>`<option value="${n}">`).join('')+OBJ.map(o=>`<option value="${esc(objLabel(o.id))}">`).join('');
+  let seen=false;try{seen=localStorage.getItem('kosmolog-seen')==='1'}catch(e){}if(!seen)intro=true;await loadUser();if(!seen)introStart();
+  if('serviceWorker' in navigator&&location.protocol==='https:'){const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});let rl=false;
+    navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had||rl)return;rl=true;if(performance.now()<8000&&document.body.dataset.mode==='map'&&!LAY.length)location.reload();else toast('A new version is ready. Tap to load it.',12000,()=>location.reload())})}})();
+window.__k=()=>({USER,cap,TOUR,OBJ,IMG,LOC,guess,solo,sel,SPR,cam,PICKS,NIGHT,SC,judge,focusId,PINS,ti});
+VIEWS.mw(1);requestAnimationFrame(loop);

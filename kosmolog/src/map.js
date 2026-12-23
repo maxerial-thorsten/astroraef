@@ -1,0 +1,175 @@
+// ===== Map: labels, photo pins, camera, object card, tour =====
+let IMGV=0,cap=new Set(),solo=null,focusId=null,ti=-1,TOUR=[],showPics=true,intro=false;
+try{showPics=localStorage.getItem('kosmos-pics')!=='0'}catch(e){}
+const mobile=()=>innerWidth<=760;
+// Reflection nebulae shine in broadband light, a narrowband filter does not help there
+const REFL=new Set(['NGC 7023','M78','NGC 1333','IC 2118','NGC 7129','NGC 2261','NGC 1977']);
+const tname=o=>REFL.has(o.id)?'Reflection nebula':TYPES[o.t][0];
+const typeLine=o=>tname(o)+(o.con?' in '+o.con:'');
+const title=o=>o.name||o.id;
+
+function paint(){OBJ.forEach((o,i)=>{const on=vis[grp(o.t)],has=cap.has(o.id),pin=has&&showPics,c=new THREE.Color(has?TYPES[o.t][1]:'#8a8f99');
+  OC.set(on?[c.r,c.g,c.b]:[0,0,0],i*3);OS[i]=!on||(pin&&o.id===focusId)?0:o===sel&&!pin?22:has?9:o.t==='G'?11:6});
+  OG.attributes.color.needsUpdate=OG.attributes.size.needsUpdate=true;label()}
+
+// Labels
+const LB=$('labels');
+const fixed=[{n:'Earth',p:sunP,c:'lb big under',v:()=>solOp<.3},{n:'Black hole Sgr A*',p:new THREE.Vector3(0,0,0),c:'lb bhl',v:()=>bhOp<.3},{n:'Virgo Cluster',p:OBJ.find(o=>o.id==='M87').pos.clone().add(new THREE.Vector3(0,-30,0)),c:'lb',far:1}]
+  .concat(SPH.map(s=>({n:s.n,p:s.lp,c:'lb shell',v:()=>s.op>.25&&bhOp<.4})))
+  .concat([{n:'',p:MID,c:'lb dist',v:()=>!!sel&&ti<0}]).concat([{n:'Sun',p:sunP,c:'lb big',v:()=>solOp>.3}]).concat(PL.map(([n],i)=>({n,p:PLW[i],c:i===2?'lb big':'lb',v:()=>solOp>.3})))
+  .concat([{n:'Solar System, enlarged',p:sunP.clone().add(new THREE.Vector3(0,-.45,0)),c:'lb shell',v:()=>solOp>.6}]);
+fixed.forEach(f=>{f.el=document.createElement('div');f.el.className=f.c;f.el.textContent=f.n;LB.appendChild(f.el)});
+const midL=fixed.find(f=>f.c==='lb dist');
+const goBH=()=>{showBody(SGR);goTo(new THREE.Vector3(),4.2*vfit(),BHDIR(),2600)};fixed.find(f=>f.c==='lb bhl').el.addEventListener('click',goBH);
+OBJ.forEach(o=>{o.el=document.createElement('div');o.el.className='lb';o.el.textContent=title(o);LB.appendChild(o.el)});
+const tv=new THREE.Vector3();
+function scr(p){tv.copy(p).project(cam);if(tv.z>1)return null;return [(tv.x+1)/2*innerWidth,(1-tv.y)/2*innerHeight]}
+
+// Photo pins: one round thumbnail per photographed object, neighbours share one pin with a counter
+let PINS=[];
+function buildPins(){PINS.forEach(p=>p.el.remove());PINS=[];for(const id of Object.keys(IMG)){const o=OBJ.find(x=>x.id===id);if(!o)continue;
+  const el=document.createElement('div');el.className='pin';el.style.setProperty('--c',TYPES[o.t][1]);el.innerHTML='<img alt=""><b></b><span></span>';el.querySelector('img').src=IMG[id].list[0].thumb;el.querySelector('span').textContent=title(o);LB.appendChild(el);PINS.push({o,el,b:el.querySelector('b'),n:0,members:[],x:0,y:0,on:false})}}
+function label(){
+  const d=cam.position.distanceTo(ctl.target),placed=[],W=innerWidth,H=innerHeight,nr=d<150;
+  const free=(x,y,w,h)=>!placed.some(r=>Math.abs(r[0]-x)<(w+r[2])/2&&Math.abs(r[1]-y)<(h+r[3])/2);
+  const show=(el,s,t)=>{if(s){el.style.display='';el.style.transform=`translate(${s[0].toFixed(1)}px,${s[1].toFixed(1)}px) translate(-50%,${t})`}else el.style.display='none'};
+  // pins first
+  PINS.forEach(p=>{p.on=false;p.members=[p.o]});const lead=[];
+  if(showPics&&solOp<.2&&bhOp<.6)for(const p of PINS.slice().sort((a,b)=>(b.o===sel)-(a.o===sel))){if(!vis[grp(p.o.t)]||(ti>=0&&sel&&p.o.pos.distanceTo(sel.pos)<cam.position.distanceTo(sel.pos)*.6))continue;const sp=SPR.find(s=>s.userData.id===p.o.id);if(sp&&sp.userData.op>.4)continue;
+    const s=scr(p.o.pos);if(!s||s[0]<-30||s[0]>W+30||s[1]<(intro?60:118)||s[1]>H+60)continue;const near=lead.find(q=>Math.hypot(q.x-s[0],q.y-s[1])<48);
+    if(near){near.members.push(p.o);continue}p.x=s[0];p.y=s[1];p.on=true;lead.push(p)}
+  lead.forEach(p=>placed.push([p.x,p.y-33,50,56]));
+  PINS.forEach(p=>{show(p.el,p.on?[p.x,p.y]:null,'-100%');if(!p.on)return;p.el.classList.toggle('on',p.o===sel);const n=p.members.length;p.b.textContent=n>1?n:'';p.b.style.display=n>1?'':'none';
+    const sp=p.el.lastChild,w=sp.textContent.length*6.4,ok=n===1&&free(p.x,p.y-72,w,14);sp.style.display=ok?'':'none';if(ok)placed.push([p.x,p.y-72,w,14])});
+  fixed.forEach(f=>{const s=scr(f.p),un=f.c.includes('under'),w=f.el.textContent.length*7+10,y=s?s[1]+(un?14:f.c.includes('shell')||f.c.includes('dist')?0:-12):0;
+    const ok=s&&s[0]>0&&s[0]<W&&y>0&&y<H&&(!f.far||d>150)&&(!f.v||f.v())&&free(s[0],y,w,18);if(ok)placed.push([s[0],y,w,18]);show(f.el,ok?s:null,un?'30%':f.c.includes('shell')||f.c.includes('dist')?'-50%':'-150%')});
+  // a few names only, the closest and best known first
+  let left=ti>=0?0:mobile()?(nr?9:8):22;
+  const list=OBJ.map(o=>({o,od:cam.position.distanceTo(o.pos),pr:o===sel?0:o.name?2:3})).sort((a,b)=>a.pr-b.pr||a.od-b.od);
+  for(const {o,od,pr} of list){let s=null;const pin=cap.has(o.id)&&showPics;
+    if(!pin&&vis[grp(o.t)]&&(o===sel||(left>0&&((pr<3&&od<d*1.3)||(pr===3&&od<d*.35)))))s=scr(o.pos);
+    if(s){const w=o.el.textContent.length*7+12;if(s[0]<w/2||s[0]>W-w/2||s[1]<20||s[1]>H||!free(s[0],s[1]-12,w,22))s=o===sel?s:null;else{placed.push([s[0],s[1]-12,w,22]);left--}}
+    o.el.className='lb'+(o===sel?' on':'');show(o.el,s,'-150%')}
+}
+
+// Camera
+let fly=null;
+function goTo(target,dist,dir,dur){const t=target.clone(),off=(dir||cam.position.clone().sub(ctl.target).normalize()).multiplyScalar(dist);
+  fly={t0:performance.now(),dur:matchMedia('(prefers-reduced-motion:reduce)').matches?1:(dur||1400),a:ctl.target.clone(),b:t,ca:cam.position.clone(),cb:t.clone().add(off)}}
+const vfit=()=>Math.max(1,.9/(innerWidth/innerHeight));
+const VIEWS={kosmos:(d)=>goTo(new THREE.Vector3(0,60,0),1500*vfit(),new THREE.Vector3(0,.75,.66),d),mw:(d)=>goTo(new THREE.Vector3(0,0,0),105*vfit(),new THREE.Vector3(0,.68,.73),d),sonne:(d)=>goTo(sunP,9*vfit(),new THREE.Vector3(.3,.55,.78),d),erde:(d)=>goTo(sunP,.9*vfit(),new THREE.Vector3(.2,.7,.68),d)};
+const scaleOn=v=>document.querySelectorAll('[data-v]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===v));
+document.querySelectorAll('[data-v]').forEach(b=>b.addEventListener('click',()=>{select(null);scaleOn(b.dataset.v);VIEWS[b.dataset.v]()}));
+function frame(o){if(solo)setSolo(null);scaleOn('');const span=sunP.distanceTo(o.pos),dir=cam.position.clone().sub(ctl.target).normalize();dir.y=Math.max(dir.y,.55);dir.normalize();goTo(MID,Math.max(span*1.25,1.5)*vfit()*(mobile()?1.25:1),dir)}
+function offs(){const c=mobile()?(ti>=0?$('tour'):card):card;if(!c.classList.contains('open')){cam.clearViewOffset();return}
+  if(!mobile())cam.setViewOffset(innerWidth,innerHeight,(card.offsetWidth+24)/2,0,innerWidth,innerHeight);else cam.setViewOffset(innerWidth,innerHeight,0,Math.min(c.offsetHeight,innerHeight*.5)/2-10,innerWidth,innerHeight)}
+
+// Photos in space: only the photo you are at is shown large, so pictures never cover each other
+const SPR=[],TL=new THREE.TextureLoader(),VIG=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d'),g=x.createRadialGradient(64,64,20,64,64,64);g.addColorStop(0,'#fff');g.addColorStop(1,'#000');x.fillStyle=g;x.fillRect(0,0,128,128);return new THREE.CanvasTexture(c)})();
+function buildSprites(){const v=++IMGV;SPR.forEach(s=>{scene.remove(s);if(s.material.map)s.material.map.dispose();s.material.dispose()});SPR.length=0;
+for(const oid of Object.keys(IMG)){const o=OBJ.find(x=>x.id===oid);if(!o)continue;
+  TL.load(IMG[oid].src,t0=>{if(v!==IMGV)return;const im=t0.image,k=Math.min(1,1024/Math.max(im.width,im.height)),cv=document.createElement('canvas');cv.width=Math.round(im.width*k);cv.height=Math.round(im.height*k);const cx2=cv.getContext('2d');cx2.drawImage(im,0,0,cv.width,cv.height);
+    const id=cx2.getImageData(0,0,cv.width,cv.height),D=id.data;
+    // brighten luminance only, colours keep their hue
+    for(let k=0;k<D.length;k+=4){const Y=(.3*D[k]+.59*D[k+1]+.11*D[k+2])/255;if(Y<=0)continue;const n=Math.pow(Math.max(0,(Y-.05)/.95),.75)*1.15,f=n/Y;D[k]*=f;D[k+1]*=f;D[k+2]*=f}cx2.putImageData(id,0,0);const tx=new THREE.CanvasTexture(cv);
+    if('colorSpace' in tx)tx.colorSpace=THREE.SRGBColorSpace;else tx.encoding=THREE.sRGBEncoding;
+    const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tx,alphaMap:VIG,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:0}));
+    const s=o.t==='G'?(o.gcd>R0?150:6):1.4,a=cv.width/cv.height;sp.scale.set(a>=1?s:s*a,a>=1?s/a:s,1);sp.position.copy(o.pos);sp.userData={id:o.id,op:0};sp.visible=false;SPR.push(sp);scene.add(sp)})}}
+const TANF=()=>Math.tan(cam.fov*Math.PI/360),sprQ=s=>Math.max(s.scale.x,s.scale.y)/(2*cam.position.distanceTo(s.position)*TANF());
+let sprT=0;function sprites(now){const sk=1-Math.exp(-Math.min(200,now-sprT)/130);sprT=now;let f=null;
+  if(solo)f=solo;else if(showPics){if(sel&&IMG[sel.id])f=sel.id;else{let bd=.45;SPR.forEach(s=>{if(sprQ(s)<.25)return;tv.copy(s.position).project(cam);if(tv.z>1)return;const e=Math.hypot(tv.x,tv.y);if(e<bd){bd=e;f=s.userData.id}})}}
+  if(f!==focusId){focusId=f;paint()}
+  SPR.forEach(s=>{const me=s.userData.id===f,q=me?sprQ(s):0,t=me?(solo?1:Math.min(1,Math.max(0,(q-.24)/.22))*(1-solOp)):0;s.userData.op+=(t-s.userData.op)*sk;s.layers.set(solo&&me?1:0);s.material.opacity=s.userData.op;s.visible=s.userData.op>.01})}
+
+// Object card
+const card=$('card');
+function setSolo(id){solo=id;cam.layers.set(id?1:0);document.body.classList.toggle('solo',!!id);$('cfly').textContent=id?'Show all':'Fly there'}
+function mini(m){card.classList.toggle('mini',m);$('cmore').textContent=m?'More about it':'Show less';if(!m)card.scrollTop=0;offs()}
+function soloFly(o){const sp=SPR.find(s=>s.userData.id===o.id);if(!sp)return false;if(mobile())mini(true);setSolo(o.id);
+  const m=mobile(),T=TANF(),fh=m?Math.max(.3,(innerHeight-card.offsetHeight-150)/innerHeight):.8,fw=m?.96:Math.max(.4,(innerWidth-card.offsetWidth-80)/innerWidth);
+  goTo(o.pos,Math.max(sp.scale.y/(2*T*fh),sp.scale.x/(2*T*cam.aspect*fw)),null,1600);return true}
+function heroOf(key,label){const im=IMG[key],h=$('chero');h.hidden=!im;$('cshare').hidden=!im;card.classList.toggle('has',!!im);if(!im)return;
+  h.querySelector('img').src=im.list[0].src;h.querySelector('img').alt=label+', your photo';h.querySelector('span').textContent=im.list.length>1?im.list.length+' photos':'';h.onclick=()=>viewer(im.list[0].key)}
+const rowsHTML=r=>r.map(r=>`<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('');
+const arc=v=>v>=60?num(v/60)+'°':v>=1?num(v)+'′':Math.round(v*60)+'″';
+let pulseOn=false;
+function select(o,quiet){if(solo&&!(o&&o.id===solo&&IMG[solo]))setSolo(null);sel=o;curBody=null;if(!o){card.classList.remove('open');document.body.classList.remove('carded');ray.geometry.setFromPoints([sunP,sunP]);paint();offs();return}
+  ray.geometry.setFromPoints([sunP,o.pos]);MID.copy(sunP).add(o.pos).multiplyScalar(.5);midL.el.textContent=fmt(o.d);pulseT0=performance.now();
+  if(quiet){card.classList.remove('open');paint();offs();return}
+  const has=!!IMG[o.id];$('cn').textContent=title(o);$('ci').textContent=(o.name?o.id+', ':'')+tname(o).toLowerCase();$('cl').textContent=fmt(o.d)+' from Earth';
+  heroOf(o.id,title(o));const [when,era]=lightInfo(o.d);
+  $('cstory').innerHTML=`${has?'The light in your photo':'Its light'} left ${esc(when)}. <span>Earth back then</span> ${esc(era)}.`;
+  const rows=[];if(o.con)rows.push(['Constellation',o.con]);
+  rows.push(['Where it is',o.t==='G'?'outside the Milky Way':o.gcd>55?'in the halo, far above the disk':Math.abs(o.real[2])>3?'above or below the disk':'in the disk of the Milky Way']);
+  if(o.mag!=null)rows.push(['Brightness',num(o.mag)+' mag']);
+  if(o.size)rows.push(['Size in the sky',o.size[0]===o.size[1]?arc(o.size[0]):arc(o.size[0])+' × '+arc(o.size[1])],['Real size','≈ '+num(o.diam>=1000?Math.round(o.diam/1000)*1000:Math.round(o.diam))+' ly']);
+  if(o.t==='G'&&o.diam)rows.push(['For comparison','Milky Way ≈ 100,000 ly']);
+  $('cd').innerHTML=rowsHTML(rows)+(o.approx?'<dt></dt><dd class="fine">rounded catalogue values</dd>':'');
+  const n=tonightLine(o);$('cton').hidden=!n;$('cton').innerHTML=n||'';$('cton').onclick=()=>obsOpen(o.id);
+  $('cfly').hidden=false;mini(mobile());card.classList.add('open');document.body.classList.add('carded');paint();offs()}
+function showBody(b){select(null);curBody=b;scaleOn('');$('cn').textContent=b.n;$('ci').textContent=b.t;$('cl').textContent='';heroOf(b.n,b.n);$('cstory').textContent=b.note||'';$('cd').innerHTML=rowsHTML(b.r);$('cton').hidden=true;$('cfly').hidden=false;
+  mini(mobile());card.classList.add('open');document.body.classList.add('carded');offs()}
+$('cx').onclick=()=>select(null);
+$('cmore').onclick=()=>mini(!card.classList.contains('mini'));
+$('cfly').onclick=()=>{if(!sel&&curBody){goTo(curBody.p().clone(),curBody.fd||.12,curBody===SGR?BHDIR():null,1200);return}if(!sel)return;if(solo){frame(sel);return}if(!soloFly(sel))goTo(sel.pos,sel.t==='G'?90:sel.gcd>R0?25:2)};
+$('cadd').onclick=()=>{const id=sel?sel.id:curBody?curBody.n:null;if(id)addTo(id)};
+$('cshare').onclick=()=>{const id=sel?sel.id:curBody?curBody.n:null;if(id&&IMG[id])shareOpen(IMG[id].list[0].key)};
+
+// Search
+const FIND=OBJ.map(o=>({id:o.id,n:title(o),s:(o.id+' '+o.id.replace(' ','')+' '+o.name+' '+(o.con||'')).toLowerCase(),t:typeLine(o),c:TYPES[o.t][1],go:()=>{select(o);frame(o)}}))
+  .concat([{id:'Sgr A*',n:'Black hole Sagittarius A*',s:'sgr a* sagittarius a black hole center centre',t:'Centre of the Milky Way',c:'#ffb060',go:goBH}]).concat(BODY.map(b=>({id:b.n,n:b.n,s:b.n.toLowerCase(),t:b.t,c:'#ffe6a0',go:()=>{VIEWS.erde();showBody(b)}})));
+let fres=[];
+function find(v){v=v.toLowerCase().trim();const sq=v.replace(/\s+/g,'');fres=!v?[]:FIND.map(f=>({f,r:f.id.toLowerCase().replace(/\s/g,'')===sq?0:f.n.toLowerCase().startsWith(v)?1:f.s.includes(v)?2:9})).filter(x=>x.r<9).sort((a,b)=>a.r-b.r).slice(0,6).map(x=>x.f);
+  $('qres').innerHTML=fres.map((f,i)=>`<button data-i="${i}"><i style="background:${f.c}"></i><span>${esc(f.n)}<small>${esc(f.n===f.id?f.t:f.id+' · '+f.t)}</small></span></button>`).join('')||(v?'<p>Nothing found</p>':'');$('qres').classList.toggle('open',!!v)}
+$('q').addEventListener('input',e=>find(e.target.value));
+$('q').addEventListener('keydown',e=>{if(e.key==='Enter'&&fres[0])go(0);if(e.key==='Escape'){find('');e.target.blur()}});
+function go(i){const f=fres[i];$('q').value='';find('');$('q').blur();if(f)f.go()}
+$('qres').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b)go(+b.dataset.i)});
+
+// Several photos in one place: choose one
+function cluster(list){$('gal').querySelector('h3').textContent=list.length+' photographed objects here';$('strip').innerHTML=list.map(o=>`<button data-id="${o.id}"><img src="${IMG[o.id].list[0].thumb}" alt="">${esc(title(o))}</button>`).join('');select(null);$('gal').classList.add('open');document.body.classList.add('carded')}
+function clusterClose(){$('gal').classList.remove('open');if(!card.classList.contains('open'))document.body.classList.remove('carded')}
+$('strip').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(!b)return;const o=OBJ.find(x=>x.id===b.dataset.id);clusterClose();select(o);frame(o)});$('galx').onclick=clusterClose;
+
+// Tour: from the outside in through your own photos, then home
+function tourGo(i){if(!TOUR.length){toast('Add photos first, then the tour can start.');return}if(solo)setSolo(null);clusterClose();ti=Math.max(0,Math.min(TOUR.length,i));document.body.classList.add('touring');$('tour').classList.add('open');
+  $('tprev').disabled=ti===0;$('tnext').textContent=ti>=TOUR.length?'Again':ti===TOUR.length-1?'Home':'Next';$('tprog').style.width=(ti/TOUR.length*100)+'%';
+  if(ti===TOUR.length){select(null);$('tname').textContent='Home';$('tdist').textContent='Earth and the Solar System';offs();goTo(sunP,.9*vfit(),new THREE.Vector3(.2,.7,.68),3200);return}
+  const o=TOUR[ti],dir=sunP.clone().sub(o.pos).normalize();dir.y+=.25;dir.normalize();
+  const prev=ti>0?TOUR[ti-1].pos:cam.position,dur=1800+Math.min(2600,Math.log10(1+prev.distanceTo(o.pos))*900),sp=SPR.find(s=>s.userData.id===o.id),sc=sp?Math.max(sp.scale.y,sp.scale.x/cam.aspect*.95):1.4;
+  select(o,true);$('tname').textContent=title(o);$('tdist').textContent=`${ti+1} of ${TOUR.length} · ${fmt(o.d)}`;offs();goTo(o.pos,sc*1.45,dir,dur)}
+function tourEnd(){ti=-1;document.body.classList.remove('touring');$('tour').classList.remove('open');select(null);scaleOn('mw');VIEWS.mw()}
+$('tnext').onclick=()=>tourGo(ti>=TOUR.length?0:ti+1);$('tprev').onclick=()=>tourGo(ti-1);$('tend').onclick=tourEnd;
+addEventListener('keydown',e=>{if(ti<0)return;if(e.key==='ArrowRight'){e.preventDefault();tourGo(ti>=TOUR.length?0:ti+1)}if(e.key==='ArrowLeft')tourGo(ti-1);if(e.key==='Escape')tourEnd()});
+
+// Tap
+let down=null;
+renderer.domElement.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY];if($('qres').classList.contains('open')){find('');$('q').blur()}});
+renderer.domElement.addEventListener('pointerup',e=>{if(solo||intro||ti>=0||!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>6)return;const X=e.clientX,Y=e.clientY;
+  if($('gal').classList.contains('open'))clusterClose();
+  const p=PINS.filter(p=>p.on).map(p=>({p,d:Math.hypot(p.x-X,p.y-32-Y)})).filter(x=>x.d<30).sort((a,b)=>a.d-b.d)[0];
+  if(p){if(p.p.members.length>1)cluster(p.p.members);else{select(p.p.o);frame(p.p.o)}return}
+  {const s=scr(new THREE.Vector3());if(s&&Math.hypot(s[0]-X,s[1]-Y)<(bhOp>.2?90:22)){goBH();return}}
+  if(solOp>.3){let bb=null,bd2=30;BODY.forEach(b=>{const s=scr(b.p());if(!s)return;const dd=Math.hypot(s[0]-X,s[1]-Y);if(dd<bd2){bd2=dd;bb=b}});if(bb){showBody(bb);return}}
+  if(focusId){const s=SPR.find(s=>s.userData.id===focusId);if(s&&s.userData.op>.5){const q=scr(s.position),r=innerHeight*sprQ(s)*.35;if(q&&Math.hypot(q[0]-X,q[1]-Y)<r){const o=OBJ.find(o=>o.id===focusId);if(sel===o)viewer(IMG[o.id].list[0].key);else select(o);return}}}
+  let best=null,bd=28;OBJ.forEach(o=>{if(!vis[grp(o.t)])return;const s=scr(o.pos);if(!s)return;const dd=Math.hypot(s[0]-X,s[1]-Y);if(dd<bd){bd=dd;best=o}});
+  if(best){select(best);frame(best)}});
+
+function size(){renderer.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();offs()}
+ctl.addEventListener('start',()=>{fly=null});
+let last=0;
+function loop(t){requestAnimationFrame(loop);const m=document.body.dataset.mode;if(mobile()&&m!=='map'||document.body.classList.contains('covered'))return; // map is hidden: save battery
+  if(fly){const k=Math.min(1,(t-fly.t0)/fly.dur),e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;
+    ctl.target.lerpVectors(fly.a,fly.b,e);const ea=1-Math.pow(1-k,3);cam.position.lerpVectors(fly.ca,fly.cb,intro?e:ea);if(k>=1)fly=null}
+  solar(t);blackhole(t);if(ti<0)pulse(t);else PULSE.visible=false;sprites(t);if(BULGE)BULGE.material.opacity=1-bhOp;const dd=cam.position.distanceTo(ctl.target);sphOp(dd);sun.material.opacity=1-solOp*.8;const fk=Math.min(1,Math.max(.35,(dd-6)/45));DISK.forEach(m=>m.material.opacity=m.userData.op*fk*(1-.9*solOp)*(1-.75*bhOp));
+  ctl.update();renderer.render(scene,cam);if(t-last>33){label();last=t}}
+
+// Introduction: a flight from home to the galaxies
+const ISTEP=[['erde','Home','Earth, the Moon, the planets. This is where every photo starts.',600],['sonne','Our neighbourhood','Nebulae and star clusters lie all around us, each at its real distance.',3200],['mw','The Milky Way','Even light needs about 100,000 years to cross it.',3200],['kosmos','And beyond','Other galaxies, millions of light-years away.',3400]];
+let ist=0,iT=null;
+function introStart(){select(null);intro=true;document.body.classList.add('intro');$('intro').classList.add('open');introStep(0)}
+function introStep(i){ist=i;clearTimeout(iT);const last=i>=ISTEP.length;$('iend').hidden=!last;$('istep').hidden=last;$('intro').classList.toggle('end',last);
+  if(last){scaleOn('mw');VIEWS.mw(4000);return}const [v,h,p,d]=ISTEP[i];$('ih').textContent=h;$('ip').textContent=p;$('istep').classList.remove('in');void $('istep').offsetWidth;$('istep').classList.add('in');VIEWS[v](d);$('idots').innerHTML=ISTEP.map((_,k)=>`<i class="${k===i?'on':''}"></i>`).join('');
+  iT=setTimeout(()=>introStep(i+1),d+3000)}
+function introEnd(){clearTimeout(iT);intro=false;document.body.classList.remove('intro');$('intro').classList.remove('open');try{localStorage.setItem('kosmolog-seen','1')}catch(e){}rebuildIMG()}
+$('istep').onclick=()=>introStep(ist+1);$('iskip').onclick=e=>{e.stopPropagation();introStep(ISTEP.length)};
