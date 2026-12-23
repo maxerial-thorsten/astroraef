@@ -55,7 +55,7 @@ rp="""function renderPics(key,label){const im=IMG[key];$('cph').className=im?'sh
   showPic(0);$('cph').onclick=e=>{const b=e.target.closest('.th');if(b){e.stopPropagation();showPic(+b.dataset.k)}const d=e.target.closest('.delpic');if(d){e.stopPropagation();delPic(d.dataset.key)}}}
 """
 rep("function showBody(b){",rp+"function showBody(b){")
-rep("$('ccap').addEventListener('click',()=>{if(!sel||IMG[sel.id])return;cap.has(sel.id)?cap.delete(sel.id):cap.add(sel.id);saveCap();select(sel)});","$('cadd').addEventListener('click',()=>{const id=sel?sel.id:curBody?curBody.n:null;if(id)pick(id)});")
+rep("$('ccap').addEventListener('click',()=>{if(!sel||IMG[sel.id])return;cap.has(sel.id)?cap.delete(sel.id):cap.add(sel.id);saveCap();select(sel)});","$('cadd').addEventListener('click',()=>{const id=sel?sel.id:curBody?curBody.n:null;if(id)addTo(id)});")
 # Legende raus
 s=t.index("// Legende\nfunction drawLegend(){");e=t.index("$('legend').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(b){vis[b.dataset.g]=!vis[b.dataset.g];paint()}});")+len("$('legend').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(b){vis[b.dataset.g]=!vis[b.dataset.g];paint()}});")
 t=t[:s]+t[e:]
@@ -74,7 +74,23 @@ rep("const LAT=47.16*Math.PI/180,LON=9.48,RAD=Math.PI/180;","const RAD=Math.PI/1
 rep("const PIMG={};for(const [f,[when,ids]] of Object.entries(PICS)){const im=new Image();","let PIMG={};function buildPIMG(){PIMG={};for(const id of Object.keys(IMG)){const ids=[id];const im=new Image();")
 rep("im.src='img/'+f+'.jpg'}","im.src=IMG[id].src}}")
 rep("document.addEventListener('click',e=>{if(e.target.id==='planbtn')planOpen()});","document.addEventListener('click',e=>{if(e.target.closest('#planbtn')){tab('himmel');planOpen()}});")
+
+# Einzelbild-Ansicht: beim Hinfliegen nur das eigene Bild zeigen (Kamera-Ebene 1)
+rep("scene.add(new THREE.Points(H,new THREE.PointsMaterial({size:1.4,color:0x5b6577,sizeAttenuation:false})));","{const hp=new THREE.Points(H,new THREE.PointsMaterial({size:1.4,color:0x5b6577,sizeAttenuation:false}));hp.layers.enable(1);scene.add(hp)}")
+rep("function select(o){sel=o;curBody=null;","""let solo=null;
+function setSolo(id){solo=id;cam.layers.set(id?1:0);document.body.classList.toggle('solo',!!id);$('cfly').textContent=id?'Alles zeigen':'Hinfliegen'}
+function soloFly(o){const sp=SPR.find(s=>s.userData.id===o.id);if(!sp)return false;card.classList.add('mini');card.classList.remove('full');$('cmore').textContent='Mehr anzeigen';offs();setSolo(o.id);
+  const m=innerWidth<=700,T=Math.tan(cam.fov*Math.PI/360),fh=m?Math.max(.3,(innerHeight-card.offsetHeight-190)/innerHeight):.8,fw=m?.96:Math.max(.4,(innerWidth-card.offsetWidth-80)/innerWidth);
+  goTo(o.pos,Math.max(sp.scale.y/(2*T*fh),sp.scale.x/(2*T*cam.aspect*fw)),null,1600);return true}
+function select(o){if(solo&&!(o&&o.id===solo&&IMG[solo]))setSolo(null);sel=o;curBody=null;""")
+rep("if(sel)goTo(sel.pos,sel.t==='G'?60:sel.gcd>R0?25:4)});","if(!sel)return;if(solo){frame(sel);return}if(!soloFly(sel))goTo(sel.pos,sel.t==='G'?60:sel.gcd>R0?25:4)});")
+rep("function frame(o){","function frame(o){if(solo)setSolo(null);")
+rep("VIEWS[b.dataset.v]()}));","if(solo)setSolo(null);VIEWS[b.dataset.v]()}));")
+rep("ti=Math.max(0,Math.min(TOUR.length,i));","if(solo)setSolo(null);ti=Math.max(0,Math.min(TOUR.length,i));")
+rep("sp.position.copy(o.pos);SPR.push(sp)","sp.position.copy(o.pos);sp.userData.id=o.id;SPR.push(sp)")
+rep("s.material.opacity=1-.96*solOp;s.visible=showPics&&solOp<.99}","const me=s.userData.id===solo;s.layers.set(me?1:0);s.material.opacity=me?1:1-.96*solOp;s.visible=me||(showPics&&solOp<.99)}")
+rep("renderer.domElement.addEventListener('pointerup',e=>{if(!down||","renderer.domElement.addEventListener('pointerup',e=>{if(solo||!down||")
 # App-Logik vor dem Start einfügen
-rep("paint();VIEWS.mw();requestAnimationFrame(loop);",js+"\nwindow.__k=()=>({USER,cap,TOUR,OBJ,IMG,LOC,guess});\npaint();VIEWS.mw();requestAnimationFrame(loop);")
+rep("paint();VIEWS.mw();requestAnimationFrame(loop);",js+"\nwindow.__k=()=>({USER,cap,TOUR,OBJ,IMG,LOC,guess,solo,sel,SPR,cam});\npaint();VIEWS.mw();requestAnimationFrame(loop);")
 open('index.html','w').write(t)
 print('ok', t.count('PICS'), t.count('Räfis'))

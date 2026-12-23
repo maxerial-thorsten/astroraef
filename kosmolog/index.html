@@ -109,6 +109,7 @@ h1 small{font-size:12px;font-weight:500;color:var(--mute);margin-left:6px}
   #obs h2{font-size:22px}.grab{display:block;width:40px;height:4px;border-radius:2px;background:#3a4660;margin:2px auto 10px}
   #skysvg{max-width:360px;margin:0 auto}
 }
+body.solo #labels,body.solo .note{display:none}
 </style>
 </head>
 <body>
@@ -264,7 +265,7 @@ body.touring .top .seg,body.touring #q,body.touring .legend{opacity:.25;pointer-
 <p class="sub" id="insthint" style="margin:0">Auf dem iPhone: in Safari auf «Teilen» und dann «Zum Home-Bildschirm». Auf Android: Browser-Menü und «App installieren».</p>
 <h3>Über Kosmolog</h3>
 <p class="sub" style="margin:0">Kosmolog ist ein Projekt des Astronomie-Clubs AstroRaef. Katalogdaten: Messier- und Caldwell-Listen (Wikipedia), OpenNGC, Stellarium-DSO-Katalog. Ortssuche: © OpenStreetMap-Mitwirkende. Entfernungen teils gerundet, Sonne und Mond mit Näherungsformeln.</p>
-<p class="sub" style="margin-top:18px;text-align:center">Kosmolog · Version 3 (22. Dez. 2026)</p></aside>
+<p class="sub" style="margin-top:18px;text-align:center">Kosmolog · Version 4 (23. Dez. 2026)</p></aside>
 <div id="rev" class="modal" role="dialog" aria-label="Bilder zuordnen"><div class="box">
 <h2>Bilder zuordnen</h2><p id="revsub"></p><div id="revlist"></div>
 <datalist id="objs2"></datalist>
@@ -924,7 +925,7 @@ const DISK=[];let BULGE=null;const ARMS=[[33.5,1],[21.5,.55],[16,1],[12,.5]],PIT
   // Hintergrundsterne
   const M=3000,Q=new Float32Array(M*3);for(let i=0;i<M;i++){const t=Math.random()*6.283,p=Math.acos(2*Math.random()-1),r=9000;Q.set([r*Math.sin(p)*Math.cos(t),r*Math.cos(p),r*Math.sin(p)*Math.sin(t)],i*3)}
   const H=new THREE.BufferGeometry();H.setAttribute('position',new THREE.BufferAttribute(Q,3));
-  scene.add(new THREE.Points(H,new THREE.PointsMaterial({size:1.4,color:0x5b6577,sizeAttenuation:false})));
+  {const hp=new THREE.Points(H,new THREE.PointsMaterial({size:1.4,color:0x5b6577,sizeAttenuation:false}));hp.layers.enable(1);scene.add(hp)}
 })();
 
 // Objekte als Punkte mit fester Bildschirmgrösse
@@ -1075,12 +1076,17 @@ function goTo(target,dist,dir,dur){const t=target.clone(),off=(dir||cam.position
   fly={t0:performance.now(),dur:matchMedia('(prefers-reduced-motion:reduce)').matches?1:(dur||1400),a:ctl.target.clone(),b:t,ca:cam.position.clone(),cb:t.clone().add(off)}}
 const vfit=()=>Math.max(1,.9/(innerWidth/innerHeight));
 const VIEWS={kosmos:()=>goTo(new THREE.Vector3(0,60,0),1750*vfit(),new THREE.Vector3(0,.75,.66)),mw:()=>goTo(new THREE.Vector3(0,0,0),105*vfit(),new THREE.Vector3(0,.68,.73)),sonne:()=>goTo(sunP,9*vfit(),new THREE.Vector3(.3,.55,.78)),erde:()=>goTo(sunP,.9*vfit(),new THREE.Vector3(.2,.7,.68))};
-document.querySelectorAll('[data-v]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('[data-v]').forEach(x=>x.setAttribute('aria-pressed',x===b));VIEWS[b.dataset.v]()}));
+document.querySelectorAll('[data-v]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('[data-v]').forEach(x=>x.setAttribute('aria-pressed',x===b));if(solo)setSolo(null);VIEWS[b.dataset.v]()}));
 
 // Info-Karte
 const card=document.getElementById('card'),$=id=>document.getElementById(id);
 const fmt=n=>n>=1e6?(n/1e6).toLocaleString('de-CH',{maximumFractionDigits:1})+' Mio. Lj':Math.round(n).toLocaleString('de-CH')+' Lj';
-function select(o){sel=o;curBody=null;if(!o){card.classList.remove('open');ray.geometry.setFromPoints([sunP,sunP]);paint();offs();return}
+let solo=null;
+function setSolo(id){solo=id;cam.layers.set(id?1:0);document.body.classList.toggle('solo',!!id);$('cfly').textContent=id?'Alles zeigen':'Hinfliegen'}
+function soloFly(o){const sp=SPR.find(s=>s.userData.id===o.id);if(!sp)return false;card.classList.add('mini');card.classList.remove('full');$('cmore').textContent='Mehr anzeigen';offs();setSolo(o.id);
+  const m=innerWidth<=700,T=Math.tan(cam.fov*Math.PI/360),fh=m?Math.max(.3,(innerHeight-card.offsetHeight-190)/innerHeight):.8,fw=m?.96:Math.max(.4,(innerWidth-card.offsetWidth-80)/innerWidth);
+  goTo(o.pos,Math.max(sp.scale.y/(2*T*fh),sp.scale.x/(2*T*cam.aspect*fw)),null,1600);return true}
+function select(o){if(solo&&!(o&&o.id===solo&&IMG[solo]))setSolo(null);sel=o;curBody=null;if(!o){card.classList.remove('open');ray.geometry.setFromPoints([sunP,sunP]);paint();offs();return}
   $('cn').textContent=o.name||o.id;$('ci').textContent=(o.name?o.id+' · ':'')+TYPES[o.t][0];
   const am=v=>v>=60?(v/60).toLocaleString('de-CH',{maximumFractionDigits:1})+'°':v>=1?v.toLocaleString('de-CH',{maximumFractionDigits:1})+'′':Math.round(v*60)+'″';
   const rows=[['Entfernung von der Erde',fmt(o.d)]];
@@ -1106,13 +1112,13 @@ function renderPics(key,label){const im=IMG[key];$('cph').className=im?'shot':'p
 function showBody(b){select(null);curBody=b;$('cn').textContent=b.n;$('ci').textContent=b.t;
   $('cd').innerHTML=b.r.map(r=>`<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('');
   renderPics(b.n,b.n);card.classList.toggle('mini',innerWidth<=700);card.classList.remove('full');$('cmore').textContent='Mehr anzeigen';card.classList.add('open');offs()}
-function frame(o){const span=sunP.distanceTo(o.pos),dir=cam.position.clone().sub(ctl.target).normalize();dir.y=Math.max(dir.y,.55);dir.normalize();goTo(MID,Math.max(span*1.25,2.5)*vfit()*(innerWidth<=700?1.25:1),dir)}
+function frame(o){if(solo)setSolo(null);const span=sunP.distanceTo(o.pos),dir=cam.position.clone().sub(ctl.target).normalize();dir.y=Math.max(dir.y,.55);dir.normalize();goTo(MID,Math.max(span*1.25,2.5)*vfit()*(innerWidth<=700?1.25:1),dir)}
 function offs(){if(!card.classList.contains('open')){cam.clearViewOffset();return}
   if(innerWidth>700)cam.setViewOffset(innerWidth,innerHeight,(card.offsetWidth+24)/2,0,innerWidth,innerHeight);else cam.setViewOffset(innerWidth,innerHeight,0,card.offsetHeight/2-40,innerWidth,innerHeight)}
 $('cx').addEventListener('click',()=>select(null));
 $('cmore').addEventListener('click',()=>{const m=card.classList.toggle('mini');card.classList.toggle('full',!m);$('cmore').textContent=m?'Mehr anzeigen':'Weniger anzeigen';offs()});
-$('cfly').addEventListener('click',()=>{if(!sel&&curBody){goTo(curBody.p().clone(),curBody.fd||.12,curBody===SGR?BHDIR():null,1200);return}if(sel)goTo(sel.pos,sel.t==='G'?60:sel.gcd>R0?25:4)});
-$('cadd').addEventListener('click',()=>{const id=sel?sel.id:curBody?curBody.n:null;if(id)pick(id)});
+$('cfly').addEventListener('click',()=>{if(!sel&&curBody){goTo(curBody.p().clone(),curBody.fd||.12,curBody===SGR?BHDIR():null,1200);return}if(!sel)return;if(solo){frame(sel);return}if(!soloFly(sel))goTo(sel.pos,sel.t==='G'?60:sel.gcd>R0?25:4)});
+$('cadd').addEventListener('click',()=>{const id=sel?sel.id:curBody?curBody.n:null;if(id)addTo(id)});
 
 // Suche
 $('objs').innerHTML='<option value="Sgr A* – Schwarzes Loch">'+OBJ.map(o=>`<option value="${o.id}${o.name?' – '+o.name:''}">`).join('');
@@ -1131,7 +1137,7 @@ for(const id of Object.keys(IMG)){const o=OBJ.find(x=>x.id===id);if(!o)continue;
     for(let k=0;k<D.length;k+=4){const Y=(.3*D[k]+.59*D[k+1]+.11*D[k+2])/255;if(Y<=0)continue;const n=Math.pow(Math.max(0,(Y-.05)/.95),.75)*1.15,f=n/Y;D[k]=D[k]*f;D[k+1]=D[k+1]*f;D[k+2]=D[k+2]*f}cx2.putImageData(id,0,0);const tx=new THREE.CanvasTexture(cv);
     if('colorSpace' in tx)tx.colorSpace=THREE.SRGBColorSpace;else tx.encoding=THREE.sRGBEncoding;
     const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tx,alphaMap:VIG,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:1}));
-    const s=o.t==='G'?(o.gcd>R0?170:8):5.5,a=tx.image.width/tx.image.height;sp.scale.set(a>=1?s:s*a,a>=1?s/a:s,1);sp.position.copy(o.pos);SPR.push(sp);scene.add(sp)})}}
+    const s=o.t==='G'?(o.gcd>R0?170:8):5.5,a=tx.image.width/tx.image.height;sp.scale.set(a>=1?s:s*a,a>=1?s/a:s,1);sp.position.copy(o.pos);sp.userData.id=o.id;SPR.push(sp);scene.add(sp)})}}
 
 // Galerie und Vollbild
 let PIC1=[];function rebuildGallery(){PIC1=Object.keys(IMG).map(id=>OBJ.find(o=>o.id===id)).filter(Boolean);TOUR=PIC1.slice().sort((a,b)=>b.d-a.d);
@@ -1143,7 +1149,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape'){$('lb').classList.remove('op
 
 // Reise: von aussen nach innen durch alle eigenen Bilder, am Schluss nach Hause
 let TOUR=[];let ti=-1;
-function tourGo(i){if(!TOUR.length){toast('Füge zuerst Bilder hinzu, dann kann die Reise losgehen.');return}ti=Math.max(0,Math.min(TOUR.length,i));document.body.classList.add('touring');$('tour').classList.add('open');$('gal').classList.remove('open');
+function tourGo(i){if(!TOUR.length){toast('Füge zuerst Bilder hinzu, dann kann die Reise losgehen.');return}if(solo)setSolo(null);ti=Math.max(0,Math.min(TOUR.length,i));document.body.classList.add('touring');$('tour').classList.add('open');$('gal').classList.remove('open');
   $('tprev').disabled=ti===0;$('tnext').textContent=ti>=TOUR.length?'Nochmal ↺':ti===TOUR.length-1?'Nach Hause ›':'Weiter ›';
   if(ti===TOUR.length){select(null);$('tstep').textContent='Ziel';$('tname').textContent='Zuhause: Erde';$('tdist').textContent='Unser Sonnensystem';goTo(sunP,.9*vfit(),new THREE.Vector3(.2,.7,.68),3200);return}
   const o=TOUR[ti],dir=sunP.clone().sub(o.pos).normalize();dir.y+=.25;dir.normalize();
@@ -1266,7 +1272,7 @@ document.addEventListener('click',e=>{if(e.target.closest('#planbtn')){tab('himm
 // Antippen
 let down=null;
 renderer.domElement.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY]});
-renderer.domElement.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>6)return;
+renderer.domElement.addEventListener('pointerup',e=>{if(solo||!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>6)return;
   {const s=scr(new THREE.Vector3());if(s&&Math.hypot(s[0]-e.clientX,s[1]-e.clientY)<(bhOp>.2?90:22)){showBody(SGR);goTo(new THREE.Vector3(),4.2*vfit(),BHDIR(),2600);return}}
   if(solOp>.3){let bb=null,bd2=30;BODY.forEach(b=>{const s=scr(b.p());if(!s)return;const dd=Math.hypot(s[0]-e.clientX,s[1]-e.clientY);if(dd<bd2){bd2=dd;bb=b}});if(bb){showBody(bb);return}}
   let best=null,bd=28;OBJ.forEach(o=>{if(!vis[grp(o.t)])return;const s=scr(o.pos);if(!s)return;const dd=Math.hypot(s[0]-e.clientX,s[1]-e.clientY);if(dd<bd){bd=dd;best=o}});
@@ -1279,7 +1285,7 @@ let last=0;
 function loop(t){requestAnimationFrame(loop);
   if(fly){const k=Math.min(1,(t-fly.t0)/fly.dur),e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;
     ctl.target.lerpVectors(fly.a,fly.b,e);const ea=1-Math.pow(1-k,3);cam.position.lerpVectors(fly.ca,fly.cb,ea);if(k>=1)fly=null}
-  solar(t);blackhole(t);pulse(t);if(BULGE)BULGE.material.opacity=1-bhOp;sphOp(cam.position.distanceTo(ctl.target));sun.material.opacity=1-solOp*.8;const dd=cam.position.distanceTo(ctl.target),fk=Math.min(1,Math.max(.35,(dd-6)/45));DISK.forEach(m=>m.material.opacity=m.userData.op*fk*(1-.9*solOp)*(1-.75*bhOp));SPR.forEach(s=>{s.material.opacity=1-.96*solOp;s.visible=showPics&&solOp<.99});ctl.update();renderer.render(scene,cam);if(t-last>40){label();last=t}}
+  solar(t);blackhole(t);pulse(t);if(BULGE)BULGE.material.opacity=1-bhOp;sphOp(cam.position.distanceTo(ctl.target));sun.material.opacity=1-solOp*.8;const dd=cam.position.distanceTo(ctl.target),fk=Math.min(1,Math.max(.35,(dd-6)/45));DISK.forEach(m=>m.material.opacity=m.userData.op*fk*(1-.9*solOp)*(1-.75*bhOp));SPR.forEach(s=>{const me=s.userData.id===solo;s.layers.set(me?1:0);s.material.opacity=me?1:1-.96*solOp;s.visible=me||(showPics&&solOp<.99)});ctl.update();renderer.render(scene,cam);if(t-last>40){label();last=t}}
 // ===== Kosmolog: eigene Bilder (IndexedDB), Upload, Zuordnung, Sicherung, Standort, Navigation =====
 const toast=(m,ms=2600)=>{const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),ms)};
 function ask(title,text,ok='OK'){return new Promise(res=>{$('dlgt').textContent=title;$('dlgp').textContent=text;$('dlgok').textContent=ok;$('dlg').classList.add('open');
@@ -1492,7 +1498,7 @@ $('obsky').onclick=()=>{const o=obsO;if(!o)return;const dk=NIGHT.pts.filter(p=>p
 $('obmap').onclick=()=>{const o=obsO;if(!o)return;closeSheets();tab('kosmos');select(o);frame(o)};
 document.body.dataset.mode='kosmos';
 
-window.__k=()=>({USER,cap,TOUR,OBJ,IMG,LOC,guess});
+window.__k=()=>({USER,cap,TOUR,OBJ,IMG,LOC,guess,solo,sel,SPR,cam});
 paint();VIEWS.mw();requestAnimationFrame(loop);
 }
 </script>
