@@ -58,6 +58,9 @@ h1,h2,h3,p{margin:0}h2{font-size:28px;line-height:1.1;font-weight:700;letter-spa
 .pin::after{content:"";position:absolute;left:22px;top:46px;width:2px;height:10px;background:var(--c)}
 .pin b{position:absolute;right:-6px;top:-4px;min-width:21px;height:21px;padding:0 5px;border-radius:99px;background:#fff;color:#05070c;font-size:12px;line-height:21px;text-align:center}
 .pin span{position:absolute;left:50%;bottom:58px;transform:translateX(-50%);font-size:12px;font-weight:500;white-space:nowrap;text-shadow:0 0 4px #000,0 0 3px #000}
+.bpin{position:absolute;left:0;top:0;width:0;height:0;will-change:transform}.bpin i{position:absolute;left:0;top:-1px;width:var(--r);height:1.5px;background:#cfd8e8;transform-origin:0 50%;transform:rotate(var(--a))}
+.bpin img{position:absolute;left:calc(var(--dx) - 24px);top:calc(var(--dy) - 24px);width:48px;height:48px;max-width:none;border-radius:50%;object-fit:cover;border:2px solid #cfd8e8;background:#000;box-shadow:0 2px 10px #000}.bpin.on img{border-color:#fff;border-width:3px}
+.bpin span{position:absolute;left:var(--dx);top:calc(var(--dy) + 26px);transform:translateX(-50%);font-size:13px;font-weight:700;line-height:1.3;white-space:nowrap;text-shadow:0 0 4px #000,0 0 3px #000}
 .pin.on img{border-width:3px;border-color:#fff}
 .top{position:fixed;top:0;left:0;right:0;padding:calc(12px + var(--st)) 14px 0;display:flex;gap:14px;align-items:center;pointer-events:none;z-index:4}.top>*{pointer-events:auto}
 h1{font-size:19px;font-weight:700;letter-spacing:-.01em}
@@ -224,7 +227,7 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:7px 14px;margin:14px 0;font-s
 <h3 class="sec">Show</h3><div class="box" id="filters"></div>
 <h3 class="sec">Your photos</h3><div class="box"><p class="sub" id="datasub"></p><p class="sub">They exist only on this device. A backup keeps them safe.</p><div class="row2"><button class="btn" id="expbtn">Create backup</button><button class="btn" id="impbtn">Restore</button></div><button class="btn wide" id="demobtn"></button><button class="btn wide danger" id="wipebtn">Delete all photos</button></div>
 <div id="instsec"><h3 class="sec">Install</h3><div class="box"><button class="btn wide main" id="instbtn" hidden>Install Kosmolog</button><p class="sub" id="insthint">iPhone: in Safari tap Share, then Add to Home Screen. Android: open the browser menu and tap Install app.</p></div></div>
-<h3 class="sec">About</h3><div class="box"><button class="btn wide" id="introbtn">Watch the introduction again</button><p class="sub">Kosmolog is a project of the astronomy club AstroRaef. Object data: Messier and Caldwell lists (Wikipedia), OpenNGC, Stellarium. Stars and constellations: d3-celestial. The sky image in the details comes from the Digitized Sky Survey (DSS2) through the hips2fits service of CDS, Strasbourg, and needs an internet connection. Place search: © OpenStreetMap contributors. Some distances are rounded; Sun and Moon use approximate formulas.</p><p class="sub">Version 5.3, 24 December 2026</p></div></section>
+<h3 class="sec">About</h3><div class="box"><button class="btn wide" id="introbtn">Watch the introduction again</button><p class="sub">Kosmolog is a project of the astronomy club AstroRaef. Object data: Messier and Caldwell lists (Wikipedia), OpenNGC, Stellarium. Stars and constellations: d3-celestial. The sky image in the details comes from the Digitized Sky Survey (DSS2) through the hips2fits service of CDS, Strasbourg, and needs an internet connection. Place search: © OpenStreetMap contributors. Some distances are rounded; Sun and Moon use approximate formulas.</p><p class="sub">Version 5.4, 24 December 2026</p></div></section>
 
 <aside id="obs" aria-label="Plan"><button class="x" id="obsx" aria-label="Close">×</button><h2 id="obn"></h2><p id="obi"></p><div id="obf"></div><div class="obl"><p class="sub" id="obfs"></p><p class="sub" id="obsrc" hidden>Image: DSS2 / CDS</p></div><div class="ogrid" id="obg"></div><svg id="obc" viewBox="0 0 320 112" role="img" aria-label="Height above the horizon tonight"></svg><p class="sub">Height above the horizon tonight. The pale line is the Moon.</p><div class="row2"><button class="btn main" id="obsky">Show in the sky</button><button class="btn" id="obmap">Show on the map</button></div></aside>
 
@@ -1037,7 +1040,7 @@ function paint(){OBJ.forEach((o,i)=>{const on=vis[grp(o.t)],has=cap.has(o.id),pi
 const LB=$('labels');
 const fixed=[{n:'Earth',p:sunP,c:'lb big under',v:()=>solOp<.3},{n:'Black hole Sgr A*',p:new THREE.Vector3(0,0,0),c:'lb bhl',v:()=>bhOp<.3},{n:'Virgo Cluster',p:OBJ.find(o=>o.id==='M87').pos.clone().add(new THREE.Vector3(0,-30,0)),c:'lb',far:1}]
   .concat(SPH.map(s=>({n:s.n,p:s.lp,c:'lb shell',v:()=>s.op>.25&&bhOp<.4})))
-  .concat([{n:'',p:MID,c:'lb dist',v:()=>!!sel&&ti<0}]).concat([{n:'Sun',p:sunP,c:'lb big',v:()=>solOp>.3}]).concat(PL.map(([n],i)=>({n,p:PLW[i],c:i===2?'lb big':'lb',v:()=>solOp>.3})))
+  .concat([{n:'',p:MID,c:'lb dist',v:()=>!!sel&&ti<0}]).concat([{n:'Sun',p:sunP,c:'lb big',v:()=>solOp>.3}]).concat(PL.map(([n],i)=>({n,p:PLW[i],c:i===2?'lb big':'lb',v:()=>solOp>.3})).sort((x,y)=>(y.n==='Earth')-(x.n==='Earth')))
   .concat([{n:'Solar System, enlarged',p:sunP.clone().add(new THREE.Vector3(0,-.45,0)),c:'lb shell',v:()=>solOp>.6}]);
 fixed.forEach(f=>{f.el=document.createElement('div');f.el.className=f.c;f.el.textContent=f.n;LB.appendChild(f.el)});
 const midL=fixed.find(f=>f.c==='lb dist');
@@ -1050,6 +1053,15 @@ function scr(p){tv.copy(p).project(cam);if(tv.z>1)return null;return [(tv.x+1)/2
 let PINS=[];
 function buildPins(){PINS.forEach(p=>p.el.remove());PINS=[];for(const id of Object.keys(IMG)){const o=OBJ.find(x=>x.id===id);if(!o)continue;
   const el=document.createElement('div');el.className='pin';el.style.setProperty('--c',TYPES[o.t][1]);el.innerHTML='<img alt=""><b></b><span></span>';el.querySelector('img').src=IMG[id].list[0].thumb;el.querySelector('span').textContent=title(o);LB.appendChild(el);PINS.push({o,el,b:el.querySelector('b'),n:0,members:[],x:0,y:0,on:false})}}
+// Sun, Moon and planets: the photo stands beside the body on a short line, so nothing in the Solar System is covered
+let BPINS=[];
+function buildBodyPins(){BPINS.forEach(p=>p.el.remove());BPINS=[];BODY.forEach(b=>{if(!IMG[b.n])return;const el=document.createElement('div');el.className='bpin';el.innerHTML='<i></i><img alt=""><span></span>';el.querySelector('img').src=IMG[b.n].list[0].thumb;el.querySelector('span').textContent=b.n;LB.appendChild(el);BPINS.push({b,el,on:false,c:0,cx:0,cy:0})})}
+const BDIR=[62,96].flatMap(r=>[-90,-140,-40,180,0,140,40,90].map(a=>[r*Math.cos(a*Math.PI/180),r*Math.sin(a*Math.PI/180),r,a]));
+function bodyPins(placed,free){const W=innerWidth,H=innerHeight,on=showPics&&solOp>.5&&!solo&&!intro&&ti<0,pts=on?BODY.map(b=>scr(b.p())).filter(Boolean):[],bot=card.classList.contains('open')&&mobile()?card.offsetTop:H-(mobile()?140:120);
+  BPINS.forEach(p=>{const s=on?scr(p.b.p()):null;p.on=!!s&&s[0]>0&&s[0]<W&&s[1]>60&&s[1]<bot;if(!p.on){p.el.style.display='none';return}
+    const cost=k=>{const [dx,dy]=BDIR[k],x=s[0]+dx,y=s[1]+dy;return (x<30||x>W-30||y<92||y>bot-50||!free(x,y+9,58,74)?100:0)+pts.filter(q=>Math.abs(q[0]-x)<32&&q[1]>y-32&&q[1]<y+46).length*10+(k===p.c?0:3)+k*.1};
+    let best=p.c,bc=cost(p.c);if(bc>=10)BDIR.forEach((_,k)=>{const c=cost(k);if(c<bc){bc=c;best=k}});p.c=best;const [dx,dy,r,a]=BDIR[best];p.cx=s[0]+dx;p.cy=s[1]+dy;placed.push([p.cx,p.cy+9,54,72]);
+    p.el.style.display='';p.el.style.transform=`translate(${s[0].toFixed(1)}px,${s[1].toFixed(1)}px)`;const st=p.el.style;st.setProperty('--dx',dx.toFixed(1)+'px');st.setProperty('--dy',dy.toFixed(1)+'px');st.setProperty('--r',(r-24)+'px');st.setProperty('--a',a+'deg');p.el.classList.toggle('on',curBody===p.b)})}
 function label(){
   const d=cam.position.distanceTo(ctl.target),placed=[],W=innerWidth,H=innerHeight,nr=d<150;
   const free=(x,y,w,h)=>!placed.some(r=>Math.abs(r[0]-x)<(w+r[2])/2&&Math.abs(r[1]-y)<(h+r[3])/2);
@@ -1062,10 +1074,13 @@ function label(){
   lead.forEach(p=>placed.push([p.x,p.y-33,50,56]));
   PINS.forEach(p=>{show(p.el,p.on?[p.x,p.y]:null,'-100%');if(!p.on)return;p.el.classList.toggle('on',p.o===sel);const n=p.members.length;p.b.textContent=n>1?n:'';p.b.style.display=n>1?'':'none';
     const sp=p.el.lastChild,w=sp.textContent.length*6.4,ok=n===1&&free(p.x,p.y-72,w,14);sp.style.display=ok?'':'none';if(ok)placed.push([p.x,p.y-72,w,14])});
-  fixed.forEach(f=>{const s=scr(f.p),un=f.c.includes('under'),w=f.el.textContent.length*7+10,y=s?s[1]+(un?14:f.c.includes('shell')||f.c.includes('dist')?0:-12):0;
-    const ok=s&&s[0]>0&&s[0]<W&&y>0&&y<H&&(!f.far||d>150)&&(!f.v||f.v())&&free(s[0],y,w,18);if(ok)placed.push([s[0],y,w,18]);show(f.el,ok?s:null,un?'30%':f.c.includes('shell')||f.c.includes('dist')?'-50%':'-150%')});
+  bodyPins(placed,free);
+  fixed.forEach(f=>{let s=BPINS.some(p=>p.on&&p.b.n===f.n)?null:scr(f.p);const un=f.c.includes('under'),w=f.el.textContent.length*7+10,y=s?s[1]+(un?14:f.c.includes('shell')||f.c.includes('dist')?0:-12):0;
+    const ok=s&&s[0]>0&&s[0]<W&&y>0&&y<H&&(!f.far||d>150)&&(!f.v||f.v())&&free(s[0],y,w,18);if(ok)placed.push([s[0],y,w,18]);show(f.el,ok?s:null,un?'30%':f.c.includes('shell')||f.c.includes('dist')?'-50%':'-150%');
+    // Earth always gets its name: beside or below the dot if there is no room above
+    if(!ok&&s&&f.n==='Earth'&&!un&&f.v()){const q=[[34,0],[0,16],[34,16],[-34,0],[34,-14],[0,32],[60,8]].find(q=>free(s[0]+q[0],s[1]+q[1],46,16));if(q){placed.push([s[0]+q[0],s[1]+q[1],46,16]);show(f.el,[s[0]+q[0],s[1]+q[1]],'-50%')}}});
   // a few names only, the closest and best known first
-  let left=ti>=0?0:mobile()?(nr?9:8):22;
+  let left=ti>=0||solOp>.5?0:mobile()?(nr?9:8):22;
   const list=OBJ.map(o=>({o,od:cam.position.distanceTo(o.pos),pr:o===sel?0:o.name?2:3})).sort((a,b)=>a.pr-b.pr||a.od-b.od);
   for(const {o,od,pr} of list){let s=null;const pin=cap.has(o.id)&&showPics;
     if(!pin&&vis[grp(o.t)]&&(o===sel||(left>0&&((pr<3&&od<d*1.3)||(pr===3&&od<d*.35)))))s=scr(o.pos);
@@ -1168,6 +1183,7 @@ let down=null;
 renderer.domElement.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY];if($('qres').classList.contains('open')){find('');$('q').blur()}});
 renderer.domElement.addEventListener('pointerup',e=>{if(solo||intro||ti>=0||!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>6)return;const X=e.clientX,Y=e.clientY;
   if($('gal').classList.contains('open'))clusterClose();
+  const bp=BPINS.filter(p=>p.on).map(p=>({p,d:Math.hypot(p.cx-X,p.cy-Y)})).filter(x=>x.d<30).sort((a,b)=>a.d-b.d)[0];if(bp){showBody(bp.p.b);return}
   const p=PINS.filter(p=>p.on).map(p=>({p,d:Math.hypot(p.x-X,p.y-32-Y)})).filter(x=>x.d<30).sort((a,b)=>a.d-b.d)[0];
   if(p){if(p.p.members.length>1)cluster(p.p.members);else{select(p.p.o);frame(p.p.o)}return}
   {const s=scr(new THREE.Vector3());if(s&&Math.hypot(s[0]-X,s[1]-Y)<(bhOp>.2?90:22)){goBH();return}}
@@ -1419,7 +1435,7 @@ function rebuildIMG(){IMG={};const src=USER.length||!intro?USER:GHOST.map(f=>({k
   src.forEach(r=>{(IMG[r.obj]=IMG[r.obj]||{list:[]}).list.push({src:r.url,thumb:r.turl,when:fmtWhen(r.when),note:r.note||'',key:r.key})});
   for(const id in IMG)IMG[id].src=IMG[id].list[0].src;
   cap=new Set(Object.keys(IMG).filter(id=>OBJ.some(o=>o.id===id)));TOUR=OBJ.filter(o=>cap.has(o.id)).sort((a,b)=>b.d-a.d);
-  buildPins();buildSprites();buildPIMG();focusId=null;PICKS=[];paint();renderPhotos();
+  buildPins();buildBodyPins();buildSprites();buildPIMG();focusId=null;PICKS=[];paint();renderPhotos();
   const m=document.body.dataset.mode;if(m==='tonight')tonight();if(sel&&ti<0&&card.classList.contains('open'))select(sel);else if(curBody)showBody(curBody)}
 
 async function decode(file){try{return await createImageBitmap(file)}catch(e){return await new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>res(im);im.onerror=()=>rej(new Error('this image format cannot be read'));im.src=u})}}
@@ -1597,7 +1613,7 @@ addEventListener('resize',()=>{size();if(pOn)pDraw()});size();document.body.data
   let seen=false;try{seen=localStorage.getItem('kosmolog-seen')==='1'}catch(e){}if(!seen)intro=true;await loadUser();if(!seen)introStart();
   if('serviceWorker' in navigator&&location.protocol==='https:'){const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});let rl=false;
     navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had||rl)return;rl=true;if(performance.now()<8000&&document.body.dataset.mode==='map'&&!LAY.length)location.reload();else toast('A new version is ready. Tap to load it.',12000,()=>location.reload())})}})();
-window.__k=()=>({USER,cap,TOUR,OBJ,IMG,LOC,guess,solo,sel,SPR,cam,PICKS,NIGHT,SC,judge,focusId,PINS,ti});
+window.__k=()=>({USER,cap,TOUR,OBJ,IMG,LOC,guess,solo,sel,SPR,cam,PICKS,NIGHT,SC,judge,focusId,PINS,BPINS,ti});
 VIEWS.mw(1);requestAnimationFrame(loop);
 
 })();

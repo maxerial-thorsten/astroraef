@@ -16,7 +16,7 @@ function paint(){OBJ.forEach((o,i)=>{const on=vis[grp(o.t)],has=cap.has(o.id),pi
 const LB=$('labels');
 const fixed=[{n:'Earth',p:sunP,c:'lb big under',v:()=>solOp<.3},{n:'Black hole Sgr A*',p:new THREE.Vector3(0,0,0),c:'lb bhl',v:()=>bhOp<.3},{n:'Virgo Cluster',p:OBJ.find(o=>o.id==='M87').pos.clone().add(new THREE.Vector3(0,-30,0)),c:'lb',far:1}]
   .concat(SPH.map(s=>({n:s.n,p:s.lp,c:'lb shell',v:()=>s.op>.25&&bhOp<.4})))
-  .concat([{n:'',p:MID,c:'lb dist',v:()=>!!sel&&ti<0}]).concat([{n:'Sun',p:sunP,c:'lb big',v:()=>solOp>.3}]).concat(PL.map(([n],i)=>({n,p:PLW[i],c:i===2?'lb big':'lb',v:()=>solOp>.3})))
+  .concat([{n:'',p:MID,c:'lb dist',v:()=>!!sel&&ti<0}]).concat([{n:'Sun',p:sunP,c:'lb big',v:()=>solOp>.3}]).concat(PL.map(([n],i)=>({n,p:PLW[i],c:i===2?'lb big':'lb',v:()=>solOp>.3})).sort((x,y)=>(y.n==='Earth')-(x.n==='Earth')))
   .concat([{n:'Solar System, enlarged',p:sunP.clone().add(new THREE.Vector3(0,-.45,0)),c:'lb shell',v:()=>solOp>.6}]);
 fixed.forEach(f=>{f.el=document.createElement('div');f.el.className=f.c;f.el.textContent=f.n;LB.appendChild(f.el)});
 const midL=fixed.find(f=>f.c==='lb dist');
@@ -29,6 +29,15 @@ function scr(p){tv.copy(p).project(cam);if(tv.z>1)return null;return [(tv.x+1)/2
 let PINS=[];
 function buildPins(){PINS.forEach(p=>p.el.remove());PINS=[];for(const id of Object.keys(IMG)){const o=OBJ.find(x=>x.id===id);if(!o)continue;
   const el=document.createElement('div');el.className='pin';el.style.setProperty('--c',TYPES[o.t][1]);el.innerHTML='<img alt=""><b></b><span></span>';el.querySelector('img').src=IMG[id].list[0].thumb;el.querySelector('span').textContent=title(o);LB.appendChild(el);PINS.push({o,el,b:el.querySelector('b'),n:0,members:[],x:0,y:0,on:false})}}
+// Sun, Moon and planets: the photo stands beside the body on a short line, so nothing in the Solar System is covered
+let BPINS=[];
+function buildBodyPins(){BPINS.forEach(p=>p.el.remove());BPINS=[];BODY.forEach(b=>{if(!IMG[b.n])return;const el=document.createElement('div');el.className='bpin';el.innerHTML='<i></i><img alt=""><span></span>';el.querySelector('img').src=IMG[b.n].list[0].thumb;el.querySelector('span').textContent=b.n;LB.appendChild(el);BPINS.push({b,el,on:false,c:0,cx:0,cy:0})})}
+const BDIR=[62,96].flatMap(r=>[-90,-140,-40,180,0,140,40,90].map(a=>[r*Math.cos(a*Math.PI/180),r*Math.sin(a*Math.PI/180),r,a]));
+function bodyPins(placed,free){const W=innerWidth,H=innerHeight,on=showPics&&solOp>.5&&!solo&&!intro&&ti<0,pts=on?BODY.map(b=>scr(b.p())).filter(Boolean):[],bot=card.classList.contains('open')&&mobile()?card.offsetTop:H-(mobile()?140:120);
+  BPINS.forEach(p=>{const s=on?scr(p.b.p()):null;p.on=!!s&&s[0]>0&&s[0]<W&&s[1]>60&&s[1]<bot;if(!p.on){p.el.style.display='none';return}
+    const cost=k=>{const [dx,dy]=BDIR[k],x=s[0]+dx,y=s[1]+dy;return (x<30||x>W-30||y<92||y>bot-50||!free(x,y+9,58,74)?100:0)+pts.filter(q=>Math.abs(q[0]-x)<32&&q[1]>y-32&&q[1]<y+46).length*10+(k===p.c?0:3)+k*.1};
+    let best=p.c,bc=cost(p.c);if(bc>=10)BDIR.forEach((_,k)=>{const c=cost(k);if(c<bc){bc=c;best=k}});p.c=best;const [dx,dy,r,a]=BDIR[best];p.cx=s[0]+dx;p.cy=s[1]+dy;placed.push([p.cx,p.cy+9,54,72]);
+    p.el.style.display='';p.el.style.transform=`translate(${s[0].toFixed(1)}px,${s[1].toFixed(1)}px)`;const st=p.el.style;st.setProperty('--dx',dx.toFixed(1)+'px');st.setProperty('--dy',dy.toFixed(1)+'px');st.setProperty('--r',(r-24)+'px');st.setProperty('--a',a+'deg');p.el.classList.toggle('on',curBody===p.b)})}
 function label(){
   const d=cam.position.distanceTo(ctl.target),placed=[],W=innerWidth,H=innerHeight,nr=d<150;
   const free=(x,y,w,h)=>!placed.some(r=>Math.abs(r[0]-x)<(w+r[2])/2&&Math.abs(r[1]-y)<(h+r[3])/2);
@@ -41,10 +50,13 @@ function label(){
   lead.forEach(p=>placed.push([p.x,p.y-33,50,56]));
   PINS.forEach(p=>{show(p.el,p.on?[p.x,p.y]:null,'-100%');if(!p.on)return;p.el.classList.toggle('on',p.o===sel);const n=p.members.length;p.b.textContent=n>1?n:'';p.b.style.display=n>1?'':'none';
     const sp=p.el.lastChild,w=sp.textContent.length*6.4,ok=n===1&&free(p.x,p.y-72,w,14);sp.style.display=ok?'':'none';if(ok)placed.push([p.x,p.y-72,w,14])});
-  fixed.forEach(f=>{const s=scr(f.p),un=f.c.includes('under'),w=f.el.textContent.length*7+10,y=s?s[1]+(un?14:f.c.includes('shell')||f.c.includes('dist')?0:-12):0;
-    const ok=s&&s[0]>0&&s[0]<W&&y>0&&y<H&&(!f.far||d>150)&&(!f.v||f.v())&&free(s[0],y,w,18);if(ok)placed.push([s[0],y,w,18]);show(f.el,ok?s:null,un?'30%':f.c.includes('shell')||f.c.includes('dist')?'-50%':'-150%')});
+  bodyPins(placed,free);
+  fixed.forEach(f=>{let s=BPINS.some(p=>p.on&&p.b.n===f.n)?null:scr(f.p);const un=f.c.includes('under'),w=f.el.textContent.length*7+10,y=s?s[1]+(un?14:f.c.includes('shell')||f.c.includes('dist')?0:-12):0;
+    const ok=s&&s[0]>0&&s[0]<W&&y>0&&y<H&&(!f.far||d>150)&&(!f.v||f.v())&&free(s[0],y,w,18);if(ok)placed.push([s[0],y,w,18]);show(f.el,ok?s:null,un?'30%':f.c.includes('shell')||f.c.includes('dist')?'-50%':'-150%');
+    // Earth always gets its name: beside or below the dot if there is no room above
+    if(!ok&&s&&f.n==='Earth'&&!un&&f.v()){const q=[[34,0],[0,16],[34,16],[-34,0],[34,-14],[0,32],[60,8]].find(q=>free(s[0]+q[0],s[1]+q[1],46,16));if(q){placed.push([s[0]+q[0],s[1]+q[1],46,16]);show(f.el,[s[0]+q[0],s[1]+q[1]],'-50%')}}});
   // a few names only, the closest and best known first
-  let left=ti>=0?0:mobile()?(nr?9:8):22;
+  let left=ti>=0||solOp>.5?0:mobile()?(nr?9:8):22;
   const list=OBJ.map(o=>({o,od:cam.position.distanceTo(o.pos),pr:o===sel?0:o.name?2:3})).sort((a,b)=>a.pr-b.pr||a.od-b.od);
   for(const {o,od,pr} of list){let s=null;const pin=cap.has(o.id)&&showPics;
     if(!pin&&vis[grp(o.t)]&&(o===sel||(left>0&&((pr<3&&od<d*1.3)||(pr===3&&od<d*.35)))))s=scr(o.pos);
@@ -147,6 +159,7 @@ let down=null;
 renderer.domElement.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY];if($('qres').classList.contains('open')){find('');$('q').blur()}});
 renderer.domElement.addEventListener('pointerup',e=>{if(solo||intro||ti>=0||!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>6)return;const X=e.clientX,Y=e.clientY;
   if($('gal').classList.contains('open'))clusterClose();
+  const bp=BPINS.filter(p=>p.on).map(p=>({p,d:Math.hypot(p.cx-X,p.cy-Y)})).filter(x=>x.d<30).sort((a,b)=>a.d-b.d)[0];if(bp){showBody(bp.p.b);return}
   const p=PINS.filter(p=>p.on).map(p=>({p,d:Math.hypot(p.x-X,p.y-32-Y)})).filter(x=>x.d<30).sort((a,b)=>a.d-b.d)[0];
   if(p){if(p.p.members.length>1)cluster(p.p.members);else{select(p.p.o);frame(p.p.o)}return}
   {const s=scr(new THREE.Vector3());if(s&&Math.hypot(s[0]-X,s[1]-Y)<(bhOp>.2?90:22)){goBH();return}}
