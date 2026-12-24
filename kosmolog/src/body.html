@@ -30,8 +30,8 @@
 <div id="tagainh"><h3 class="sec">Worth another visit</h3><div id="tagain" class="rows"></div></div></section>
 
 <div id="plan" role="dialog" aria-label="Sky"><canvas id="pcv"></canvas>
-<div class="pbar"><div><h2 class="place"></h2><p id="psub"></p></div><button class="pill" id="plines" aria-pressed="true">Constellations</button><button class="pill" id="pcomp" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg>Compass</button></div>
-<div class="pbot"><b id="ptime"></b><div><div id="pband"></div><input type="range" id="pslider" min="0" max="840" step="5" aria-label="Time"></div></div></div>
+<div class="pbar"><div><h2 class="place"></h2><p id="psub"></p></div><button class="pill" id="plines" aria-pressed="true">Lines</button><button class="pill" id="pcomp" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg>Compass</button></div>
+<div class="pbot"><div class="pgt"><b id="pgh"></b><button id="pdet" hidden>Details</button></div><div id="pgood"></div><div class="ptl"><b id="ptime"></b><div><div id="pband"></div><input type="range" id="pslider" min="0" max="840" step="5" aria-label="Time"></div></div></div></div>
 
 <section id="mine" class="page" aria-label="Photos"><button class="x" data-close aria-label="Close">×</button>
 <header><h2>Photos</h2><button class="btn main add" id="addbtn"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add</button></header>
@@ -52,7 +52,7 @@
 <h3 class="sec">Show</h3><div class="box" id="filters"></div>
 <h3 class="sec">Your photos</h3><div class="box"><p class="sub" id="datasub"></p><p class="sub">They exist only on this device. A backup keeps them safe.</p><div class="row2"><button class="btn" id="expbtn">Create backup</button><button class="btn" id="impbtn">Restore</button></div><button class="btn wide" id="demobtn"></button><button class="btn wide danger" id="wipebtn">Delete all photos</button></div>
 <div id="instsec"><h3 class="sec">Install</h3><div class="box"><button class="btn wide main" id="instbtn" hidden>Install Kosmolog</button><p class="sub" id="insthint">iPhone: in Safari tap Share, then Add to Home Screen. Android: open the browser menu and tap Install app.</p></div></div>
-<h3 class="sec">About</h3><div class="box"><button class="btn wide" id="introbtn">Watch the introduction again</button><p class="sub">Kosmolog is a project of the astronomy club AstroRaef. Object data: Messier and Caldwell lists (Wikipedia), OpenNGC, Stellarium. Stars and constellations: d3-celestial. Place search: © OpenStreetMap contributors. Some distances are rounded; Sun and Moon use approximate formulas.</p><p class="sub">Version 5, 23 December 2026</p></div></section>
+<h3 class="sec">About</h3><div class="box"><button class="btn wide" id="introbtn">Watch the introduction again</button><p class="sub">Kosmolog is a project of the astronomy club AstroRaef. Object data: Messier and Caldwell lists (Wikipedia), OpenNGC, Stellarium. Stars and constellations: d3-celestial. Place search: © OpenStreetMap contributors. Some distances are rounded; Sun and Moon use approximate formulas.</p><p class="sub">Version 5.1, 24 December 2026</p></div></section>
 
 <aside id="obs" aria-label="Plan"><button class="x" id="obsx" aria-label="Close">×</button><h2 id="obn"></h2><p id="obi"></p><div id="obf"></div><p class="sub" id="obfs"></p><div class="ogrid" id="obg"></div><svg id="obc" viewBox="0 0 320 112" role="img" aria-label="Height above the horizon tonight"></svg><p class="sub">Height above the horizon tonight. The pale line is the Moon.</p><div class="row2"><button class="btn main" id="obsky">Show in the sky</button><button class="btn" id="obmap">Show on the map</button></div></aside>
 
