@@ -26,16 +26,9 @@ function judge(o){if(o.J)return o.J;const W=SC.w*60,H=SC.h*60,s=o.size?o.size[0]
   J.up=up;J.md=sep([o.ra,o.dec],best.p.meq);J.ill=best.p.ill;const sens=REFL.has(o.id)?.9:{G:1,X:1,N:.35,S:.35,P:.3,O:.45,K:.4}[o.t];J.moon=up*J.ill*sens*(J.md<25?1.2:J.md<60?.85:.65);
   const area=s?s*(o.size[1]||s)*.785:1,sb=o.mag==null?null:o.mag+2.5*Math.log10(Math.max(area,.05)),bs=sb==null?.6:o.t==='G'?Math.max(.15,Math.min(1,(16-sb)/3)):.85,bm=o.mag==null?.6:Math.max(.25,Math.min(1,(13-o.mag)/6));
   J.sens=sens;J.base=(o.id==='M43'?0:1)*fit*bs*bm*(o.name?1:.7)*(o.id.startsWith('Sh2')?.45:1)*(o.id[0]==='M'&&o.id[1]!=='e'?1.1:1);J.score=J.base*alt*hrs*(1-.75*Math.min(1,J.moon));return J}
-const fitText=J=>J.s==null?'Extended target':J.s>SC.w*72?'Much larger than your frame':J.s>SC.h*69?'Needs a mosaic':J.fit>=1?'Fills your frame well':J.fit>=.8?'Good size for your frame':J.fit>=.5?'Small in your frame':'Tiny in your frame';
+const fitText=J=>J.s==null?'Extended target':J.s>SC.w*72?'Much larger than your frame':J.s>SC.h*69?'Needs a mosaic':J.fit>=1?'Fits your frame well':J.fit>=.8?'Good size for your frame':J.fit>=.5?'Small in your frame':'Tiny in your frame';
 const moonText=(J,o)=>!J.up?'No Moon while it is up':J.ill<.25?'Only a thin Moon':J.md<25?`Close to the Moon (${Math.round(J.md)}°)`:J.moon<.2?'The Moon hardly matters':!REFL.has(o.id)&&(o.t==='N'||o.t==='S'||o.t==='P')?'Use the nebula filter against the Moon':J.moon<.45?'The Moon brightens the sky a little':'The bright Moon washes it out';
 function tonightLine(o){needNight();const J=judge(o);if(!J.best)return '';return J.best.a<20?'<b>Tonight</b> stays too low from '+esc(LOC.name):`<b>Tonight</b> best at ${hhmm(J.best.p.d)}, ${Math.round(J.best.a)}° up in the ${dirOf(J.best.z)}`}
-
-// Frame preview: your field of view and the object at the right size
-function frameSVG(o){const W=SC.w*60,H=SC.h*60,s=o.size?o.size:[3,3],a=s[0],b=s[1]||s[0],k=Math.min(148/Math.max(W,a*1.05),92/Math.max(H,b*1.05)),c=TYPES[o.t][1],id='g'+o.id.replace(/\W/g,''),rx=Math.max(1.6,a*k/2),ry=Math.max(1.6,b*k/2);let g='',sd=7;for(const ch of o.id)sd=(sd*31+ch.charCodeAt(0))%9973;const rnd=()=>(sd=(sd*16807+11)%2147483647)/2147483647;
-  for(let i=0;i<26;i++)g+=`<circle cx="${(rnd()*160).toFixed(1)}" cy="${(rnd()*100).toFixed(1)}" r="${(.3+rnd()*.5).toFixed(2)}" fill="#fff" opacity=".45"/>`;
-  if(o.t==='O'||o.t==='K'){const n=o.t==='K'?90:34;for(let i=0;i<n;i++){const q=Math.pow(rnd(),o.t==='K'?1.7:.8),t=rnd()*6.283;g+=`<circle cx="${(80+rx*q*Math.cos(t)).toFixed(1)}" cy="${(50+ry*q*Math.sin(t)).toFixed(1)}" r="${(.5+rnd()*.9).toFixed(2)}" fill="${c}"/>`}}
-  else g+=`<ellipse cx="80" cy="50" rx="${rx.toFixed(1)}" ry="${ry.toFixed(1)}" fill="url(#${id})" ${o.t==='G'?'transform="rotate(-24 80 50)"':''}/>`;
-  return `<svg class="fov" viewBox="0 0 160 100" role="img" aria-label="${esc(title(o))} in the frame of your telescope"><defs><radialGradient id="${id}"><stop offset="0" stop-color="${o.t==='G'?'#fff':c}" stop-opacity=".95"/><stop offset=".35" stop-color="${c}" stop-opacity=".65"/><stop offset="1" stop-color="${c}" stop-opacity=".07"/></radialGradient></defs>${g}<rect x="${(80-W*k/2).toFixed(1)}" y="${(50-H*k/2).toFixed(1)}" width="${(W*k).toFixed(1)}" height="${(H*k).toFixed(1)}" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="1" rx="1.5"/></svg>`}
 
 const fitShort=J=>J.s==null?'extended':J.s>SC.w*72?'too large':J.s>SC.h*69?'mosaic':J.fit>=1?'fits well':J.fit>=.8?'good size':J.fit>=.5?'small':'tiny';
 // The night as a picture: dusk to dawn, the path of the object, the Moon
@@ -51,14 +44,19 @@ function nightSVG(o,J){const P=NIGHT.pts,id='n'+o.id.replace(/\W/g,''),c=TYPES[o
   T.forEach(([x,d,b])=>{x=Math.max(b?30:26,Math.min(b?370:374,x));g+=`<text x="${x.toFixed(1)}" y="228" text-anchor="middle" ${b?'class="now"':''}>${hhmm(d)}</text>`});
   const st=P.filter((_,i)=>i%4===0||i===84).map(p=>`<stop offset="${(p.m/840).toFixed(3)}" stop-color="${col(p.sun)}"/>`).join('');
   return `<svg viewBox="0 0 400 240" role="img" aria-label="Path through the night, highest at ${hhmm(J.best.p.d)}"><defs><linearGradient id="${id}s">${st}</linearGradient><linearGradient id="${id}d" x2="0" y2="1"><stop stop-color="#04060b" stop-opacity=".8"/><stop offset=".8" stop-color="#04060b" stop-opacity="0"/></linearGradient><radialGradient id="${id}o"><stop stop-color="#fff"/><stop offset=".25" stop-color="${c}"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient></defs><rect width="400" height="240" fill="url(#${id}s)"/><rect width="400" height="240" fill="url(#${id}d)"/>${g}</svg>`}
-// Real sky around the object (Digitized Sky Survey from CDS Strasbourg) with the frame of the telescope; the drawing stays if it cannot be loaded
-const HIPS=['https://alasky.cds.unistra.fr','https://alaskybis.cds.unistra.fr'];
-function realSky(o){const box=$('obf');box.innerHTML=frameSVG(o);$('obsrc').hidden=true;const sz=(o.size?o.size[0]:0)/60,W=Math.min(30,Math.max(SC.w*1.3,SC.h*2.6,sz*1.15)),im=new Image();let k=0;
-  const url=()=>`${HIPS[k]}/hips-image-services/hips2fits?hips=CDS%2FP%2FDSS2%2Fcolor&width=800&height=400&fov=${W.toFixed(3)}&projection=TAN&coordsys=icrs&ra=${(o.ra/RAD).toFixed(4)}&dec=${(o.dec/RAD).toFixed(4)}&format=jpg`;
-  im.alt='Sky survey image of '+title(o);im.onerror=()=>{if(++k<HIPS.length)im.src=url()};
-  im.onload=()=>{if(obsO!==o||!im.naturalWidth)return;const w=SC.w/W*200,h=SC.h/W*200,x=100-w/2,y=50-h/2,t=Math.min(12,h*.28),X=x+w,Y=y+h;const d=document.createElement('div');d.className='real';d.appendChild(im);
-    d.insertAdjacentHTML('beforeend',`<svg viewBox="0 0 200 100" aria-hidden="true"><path d="M${x} ${y+t}V${y}H${x+t}M${X-t} ${y}H${X}V${y+t}M${X} ${Y-t}V${Y}H${X-t}M${x+t} ${Y}H${x}V${Y-t}"/></svg>`);box.replaceChildren(d);$('obsrc').hidden=false};
-  im.src=url()}
+// Real sky around the object (Digitized Sky Survey from CDS Strasbourg) with the frame of the telescope
+const HIPS=['https://alasky.cds.unistra.fr','https://alaskybis.cds.unistra.fr'],SKYIMG=new Map();
+const skyW=o=>Math.min(30,Math.max(SC.w*1.3,SC.h*2.6,(o.size?o.size[0]:0)/60*1.15));
+// Loads once per object and field of view, tries the mirror after an error or 12 seconds
+function skyImg(o){const W=skyW(o),key=o.id+W.toFixed(3);if(SKYIMG.has(key))return SKYIMG.get(key);
+  const one=h=>new Promise((ok,no)=>{const im=new Image(),t=setTimeout(()=>{im.onload=im.onerror=null;im.src='';no()},12000);im.onload=()=>{clearTimeout(t);im.naturalWidth?ok(im):no()};im.onerror=()=>{clearTimeout(t);no()};
+    im.src=`${h}/hips-image-services/hips2fits?hips=CDS%2FP%2FDSS2%2Fcolor&width=800&height=400&fov=${W.toFixed(3)}&projection=TAN&coordsys=icrs&ra=${(o.ra/RAD).toFixed(4)}&dec=${(o.dec/RAD).toFixed(4)}&format=jpg`});
+  const p=one(HIPS[0]).catch(()=>one(HIPS[1]));p.catch(()=>SKYIMG.delete(key));SKYIMG.set(key,p);return p}
+async function realSky(o){const box=$('obf'),W=skyW(o),w=SC.w/W*200,h=SC.h/W*200,x=100-w/2,y=50-h/2,t=Math.min(12,h*.28),X=x+w,Y=y+h;$('obsrc').hidden=true;
+  box.innerHTML=`<div class="real load"><svg viewBox="0 0 200 100" aria-hidden="true"><path d="M${x} ${y+t}V${y}H${x+t}M${X-t} ${y}H${X}V${y+t}M${X} ${Y-t}V${Y}H${X-t}M${x+t} ${Y}H${x}V${Y-t}"/></svg><p>Loading the sky image</p></div>`;const d=box.firstChild;
+  try{const im=await skyImg(o);if(!d.isConnected)return;im.alt='Sky survey image of '+title(o);d.prepend(im);d.classList.remove('load');$('obsrc').hidden=false}
+  catch(e){if(d.isConnected){d.classList.remove('load');d.classList.add('off');d.querySelector('p').textContent=navigator.onLine===false?'The sky image needs an internet connection':'The sky image cannot be loaded right now'}}}
+async function skyPreload(){for(const o of PICKS.slice())await skyImg(o).catch(()=>{})}
 
 const grp2=o=>grp(o.t);
 function tonight(){needNight();const N=NIGHT,X=m=>m/840*320,dk=N.ds;
@@ -75,7 +73,7 @@ function tonight(){needNight();const N=NIGHT,X=m=>m/840*320,dk=N.ds;
   $('tpicks').innerHTML=pk.map(({o,J})=>`<button class="pick" data-id="${o.id}"><div class="arc">${nightSVG(o,J)}<div><h3>${esc(title(o))}</h3><p>${esc((o.name?o.id+', ':'')+tname(o).toLowerCase()+(o.con?' in '+o.con:''))}</p></div></div><dl><div><dt>Best time</dt><dd>${hhmm(J.best.p.d)}</dd></div><div><dt>Height</dt><dd>${Math.round(J.best.a)}° ${dirOf(J.best.z)}</dd></div><div><dt>In your frame</dt><dd>${fitShort(J)}</dd></div></dl><p class="mo">${moonText(J,o)}</p></button>`).join('')||'<p class="empty">Nothing new stands high enough tonight. Try another night, or show more kinds of objects under More.</p>';
   const row=({o,J})=>`<button class="row" data-id="${o.id}">${IMG[o.id]?`<img src="${IMG[o.id].list[0].thumb}" alt="">`:`<i style="background:${TYPES[o.t][1]}"></i>`}<span>${esc(title(o))}<small>${o.name?o.id+' · ':''}${fitText(J)}</small></span><em>${hhmm(J.best.p.d)}<small>${Math.round(J.best.a)}°</small></em></button>`;
   $('tmore').innerHTML=fresh.filter(x=>!PICKS.includes(x.o)).slice(0,8).map(row).join('');const old=all.filter(x=>cap.has(x.o.id)).slice(0,6);$('tagainh').hidden=!old.length;$('tagain').innerHTML=old.map(row).join('');
-  $('ttz').hidden=Math.abs(LON/15+new Date().getTimezoneOffset()/60)<3;$('locask').hidden=LOC.set;$('scname').textContent=SC.n;placeText()}
+  $('ttz').hidden=Math.abs(LON/15+new Date().getTimezoneOffset()/60)<3;$('locask').hidden=LOC.set;$('scname').textContent=SC.n;placeText();if(document.body.dataset.mode==='tonight')skyPreload()}
 $('tonight').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(b)obsOpen(b.dataset.id)});
 
 // Plan for one object
