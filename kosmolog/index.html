@@ -10,10 +10,11 @@
 <meta name="apple-mobile-web-app-title" content="Kosmolog">
 <meta name="description" content="Kosmolog puts your own astrophotos at their real place in the universe: a 3D map, a plan for tonight that fits your telescope, and the sky above you.">
 <meta property="og:title" content="Kosmolog">
+<meta property="og:image" content="https://maxerial-thorsten.github.io/astroraef/kosmolog/icon-512.png">
 <meta property="og:description" content="Your own astrophotos, each at its real place in the universe.">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon-192.png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-48.png?v=55" sizes="48x48">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=55">
 <title>Kosmolog</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -63,7 +64,7 @@ h1,h2,h3,p{margin:0}h2{font-size:28px;line-height:1.1;font-weight:700;letter-spa
 .bpin span{position:absolute;left:var(--dx);top:calc(var(--dy) + 26px);transform:translateX(-50%);font-size:13px;font-weight:700;line-height:1.3;white-space:nowrap;text-shadow:0 0 4px #000,0 0 3px #000}
 .pin.on img{border-width:3px;border-color:#fff}
 .top{position:fixed;top:0;left:0;right:0;padding:calc(12px + var(--st)) 14px 0;display:flex;gap:14px;align-items:center;pointer-events:none;z-index:4}.top>*{pointer-events:auto}
-h1{font-size:19px;font-weight:700;letter-spacing:-.01em}
+h1{font-size:19px;font-weight:700;letter-spacing:-.01em;display:flex;align-items:center;gap:8px}h1 img,#iend img{border-radius:50%;display:block}#iend img{margin-bottom:14px}
 .search{position:relative;flex:1;max-width:320px;margin-left:auto}.search>svg{position:absolute;left:13px;top:12px;width:20px;height:20px;color:var(--mute);pointer-events:none}
 #q{width:100%;height:44px;border-radius:99px;border:1px solid var(--line);background:var(--panel);padding:0 14px 0 42px;font-size:16px;-webkit-appearance:none;appearance:none}#q::placeholder{color:var(--mute)}
 #qres{display:none;position:absolute;right:0;top:50px;width:min(340px,calc(100vw - 28px));background:#0c111d;border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:0 12px 40px #000}#qres.open{display:block}
@@ -174,7 +175,7 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:7px 14px;margin:14px 0;font-s
 <div id="scene" aria-label="3D map of the universe"></div>
 <div id="labels" aria-hidden="true"></div>
 
-<div class="top"><h1>Kosmolog</h1>
+<div class="top"><h1><img src="logo-s.png?v=55" alt="" width="30" height="30">Kosmolog</h1>
 <div class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input id="q" type="search" placeholder="Find an object" aria-label="Find an object" autocomplete="off"><div id="qres"></div></div></div>
 <div class="scale" role="group" aria-label="Scale of the map"><button data-v="erde" aria-pressed="false">Earth</button><button data-v="sonne" aria-pressed="false">Nearby</button><button data-v="mw" aria-pressed="true">Milky Way</button><button data-v="kosmos" aria-pressed="false">Universe</button></div>
 
@@ -227,7 +228,7 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:7px 14px;margin:14px 0;font-s
 <h3 class="sec">Show</h3><div class="box" id="filters"></div>
 <h3 class="sec">Your photos</h3><div class="box"><p class="sub" id="datasub"></p><p class="sub">They exist only on this device. A backup keeps them safe.</p><div class="row2"><button class="btn" id="expbtn">Create backup</button><button class="btn" id="impbtn">Restore</button></div><button class="btn wide" id="demobtn"></button><button class="btn wide danger" id="wipebtn">Delete all photos</button></div>
 <div id="instsec"><h3 class="sec">Install</h3><div class="box"><button class="btn wide main" id="instbtn" hidden>Install Kosmolog</button><p class="sub" id="insthint">iPhone: in Safari tap Share, then Add to Home Screen. Android: open the browser menu and tap Install app.</p></div></div>
-<h3 class="sec">About</h3><div class="box"><button class="btn wide" id="introbtn">Watch the introduction again</button><p class="sub">Kosmolog is a project of the astronomy club AstroRaef. Object data: Messier and Caldwell lists (Wikipedia), OpenNGC, Stellarium. Stars and constellations: d3-celestial. The sky image in the details comes from the Digitized Sky Survey (DSS2) through the hips2fits service of CDS, Strasbourg, and needs an internet connection. Place search: © OpenStreetMap contributors. Some distances are rounded; Sun and Moon use approximate formulas.</p><p class="sub">Version 5.4, 24 December 2026</p></div></section>
+<h3 class="sec">About</h3><div class="box"><button class="btn wide" id="introbtn">Watch the introduction again</button><p class="sub">Kosmolog is a project of the astronomy club AstroRaef. Object data: Messier and Caldwell lists (Wikipedia), OpenNGC, Stellarium. Stars and constellations: d3-celestial. The sky image in the details comes from the Digitized Sky Survey (DSS2) through the hips2fits service of CDS, Strasbourg, and needs an internet connection. Place search: © OpenStreetMap contributors. Some distances are rounded; Sun and Moon use approximate formulas.</p><p class="sub">Version 5.5, 24 December 2026</p></div></section>
 
 <aside id="obs" aria-label="Plan"><button class="x" id="obsx" aria-label="Close">×</button><h2 id="obn"></h2><p id="obi"></p><div id="obf"></div><div class="obl"><p class="sub" id="obfs"></p><p class="sub" id="obsrc" hidden>Image: DSS2 / CDS</p></div><div class="ogrid" id="obg"></div><svg id="obc" viewBox="0 0 320 112" role="img" aria-label="Height above the horizon tonight"></svg><p class="sub">Height above the horizon tonight. The pale line is the Moon.</p><div class="row2"><button class="btn main" id="obsky">Show in the sky</button><button class="btn" id="obmap">Show on the map</button></div></aside>
 
@@ -237,7 +238,7 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:7px 14px;margin:14px 0;font-s
 <div id="rev" class="modal" role="dialog" aria-label="Assign photos"><div class="mbox"><h2>What do they show?</h2><p id="revsub"></p><div id="revlist"></div><datalist id="objs2"></datalist><div class="row2"><button class="btn" id="revno">Cancel</button><button class="btn main" id="revok">Add</button></div></div></div>
 <div id="cele" class="modal" role="dialog" aria-label="Photo added"><div class="mbox cel"><img id="cimg" alt=""><h2 id="ctitle"></h2><p id="ctext"></p><div id="cbadge"></div><button class="btn main wide" id="cgo">Fly there</button><button class="btn wide" id="cok">Done</button></div></div>
 <div id="dlg" class="modal" role="alertdialog" aria-label="Confirm"><div class="mbox"><h2 id="dlgt"></h2><p id="dlgp"></p><div class="row2"><button class="btn" id="dlgno">Cancel</button><button class="btn main" id="dlgok"></button></div></div></div>
-<div id="intro"><div id="istep"><h2 id="ih"></h2><p id="ip"></p><div class="ifoot"><div id="idots"></div><button id="iskip">Skip</button></div></div><div id="iend" hidden><h2>Kosmolog</h2><p>Your own astrophotos, each at its real place in the universe.</p><button class="btn main wide" id="iown">Start with my photos</button><button class="btn wide" id="idemo">Look around first</button></div></div>
+<div id="intro"><div id="istep"><h2 id="ih"></h2><p id="ip"></p><div class="ifoot"><div id="idots"></div><button id="iskip">Skip</button></div></div><div id="iend" hidden><img src="logo.png?v=55" alt="" width="84" height="84"><h2>Kosmolog</h2><p>Your own astrophotos, each at its real place in the universe.</p><button class="btn main wide" id="iown">Start with my photos</button><button class="btn wide" id="idemo">Look around first</button></div></div>
 <div id="toast" role="status"></div>
 <input type="file" id="fin" accept="image/*" multiple hidden><input type="file" id="fimp" accept=".json,application/json" hidden>
 

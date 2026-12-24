@@ -43,7 +43,7 @@ h1,h2,h3,p{margin:0}h2{font-size:28px;line-height:1.1;font-weight:700;letter-spa
 .bpin span{position:absolute;left:var(--dx);top:calc(var(--dy) + 26px);transform:translateX(-50%);font-size:13px;font-weight:700;line-height:1.3;white-space:nowrap;text-shadow:0 0 4px #000,0 0 3px #000}
 .pin.on img{border-width:3px;border-color:#fff}
 .top{position:fixed;top:0;left:0;right:0;padding:calc(12px + var(--st)) 14px 0;display:flex;gap:14px;align-items:center;pointer-events:none;z-index:4}.top>*{pointer-events:auto}
-h1{font-size:19px;font-weight:700;letter-spacing:-.01em}
+h1{font-size:19px;font-weight:700;letter-spacing:-.01em;display:flex;align-items:center;gap:8px}h1 img,#iend img{border-radius:50%;display:block}#iend img{margin-bottom:14px}
 .search{position:relative;flex:1;max-width:320px;margin-left:auto}.search>svg{position:absolute;left:13px;top:12px;width:20px;height:20px;color:var(--mute);pointer-events:none}
 #q{width:100%;height:44px;border-radius:99px;border:1px solid var(--line);background:var(--panel);padding:0 14px 0 42px;font-size:16px;-webkit-appearance:none;appearance:none}#q::placeholder{color:var(--mute)}
 #qres{display:none;position:absolute;right:0;top:50px;width:min(340px,calc(100vw - 28px));background:#0c111d;border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:0 12px 40px #000}#qres.open{display:block}
