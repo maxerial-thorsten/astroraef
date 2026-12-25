@@ -52,7 +52,7 @@ function nightSVG(o,J){const P=NIGHT.pts,id='n'+o.id.replace(/\W/g,''),c=TYPES[o
 const TIERS=[['a',1.9],['b',4.3],['c',6]],HIPS=['https://alasky.cds.unistra.fr','https://alaskybis.cds.unistra.fr'],SKYIMG=new Map();
 const skySize=o=>(o.size?o.size[0]:0)/60*1.15,scNeed=()=>Math.max(SC.w*1.3,SC.h*2.6),skyW=o=>Math.min(30,Math.max(scNeed(),skySize(o)));
 const tierNow=()=>TIERS.find(t=>t[1]>=scNeed()-.001)||null;
-const skyFile=(o,t)=>'sky/'+t[0]+'/'+o.id.toLowerCase().replace(/[^a-z0-9]+/g,'-')+'.webp';
+const closeFile=o=>skyFile(o,['o']),skyFile=(o,t)=>'sky/'+t[0]+'/'+o.id.toLowerCase().replace(/[^a-z0-9]+/g,'-')+'.webp';
 // Resolves to the image and the width of sky it shows. A setup wider than all sets is loaded live
 function skyImg(o){const T=tierNow(),W=skyW(o),key=o.id+W.toFixed(3);if(SKYIMG.has(key))return SKYIMG.get(key);
   const one=(src,w)=>new Promise((ok,no)=>{const im=new Image(),t=setTimeout(()=>{im.onload=im.onerror=null;im.src='';no()},12000);im.onload=()=>{clearTimeout(t);im.naturalWidth?ok({im,w}):no()};im.onerror=()=>{clearTimeout(t);no()};im.src=src});
@@ -65,16 +65,16 @@ async function realSky(o){const box=$('obf'),W=skyW(o),w=SC.w/W*200,h=SC.h/W*200
 async function skyPreload(){for(const o of PICKS.slice())await skyImg(o).catch(()=>{})}
 // Keeps the set for the chosen telescope on the device, so the details work without internet
 const SKYC='kosmolog-sky';let skyRun=0;
-async function skyCount(){if(!('caches' in window))throw 0;const T=tierNow();if(!T)return null;const ks=await (await caches.open(SKYC)).keys(),h=new Set(ks.map(k=>new URL(k.url).pathname.split('/').slice(-3).join('/')));return OBJ.filter(o=>!h.has(skyFile(o,T)))}
+async function skyCount(){if(!('caches' in window))throw 0;const T=tierNow();if(!T)return null;const ks=await (await caches.open(SKYC)).keys(),h=new Set(ks.map(k=>new URL(k.url).pathname.split('/').slice(-3).join('/')));return OBJ.filter(o=>!h.has(skyFile(o,T))||!h.has(closeFile(o)))}
 let skyAsk=0;
 async function skyStatus(){const el=$('skyst'),b=$('skyget'),q=++skyAsk;try{const miss=await skyCount();if(q!==skyAsk)return;if(!miss){el.textContent='Your field of view is wider than the stored sky images. They are loaded from the internet when you open an object.';b.hidden=true;return}
   const n=OBJ.length-miss.length;el.textContent=miss.length?`${n} of ${OBJ.length} sky images are on this device.`:`All ${OBJ.length} sky images for your telescope are on this device. The details work without internet.`;b.hidden=!miss.length||skyRun>0;b.textContent=n?'Load the rest':'Load for offline use'}catch(e){el.textContent='This browser cannot keep sky images for offline use.';b.hidden=true}}
 async function skyStore(byHand){if(!('caches' in window)||navigator.onLine===false){if(byHand)toast('This needs an internet connection');return}const cn=navigator.connection;if(!byHand&&cn&&(cn.saveData||cn.type==='cellular'))return;
   const run=++skyRun,T=tierNow();if(!T){skyRun=0;return}let bad=0;
   try{const C=await caches.open(SKYC),miss=await skyCount();if(byHand&&miss.length)toast('Loading the sky images');
-    for(let i=0;i<miss.length&&bad<6;i+=4){if(run!==skyRun)return;await Promise.all(miss.slice(i,i+4).map(o=>C.add(skyFile(o,T)).catch(()=>{bad++})));if(document.body.dataset.mode==='more')skyStatus()}
+    for(let i=0;i<miss.length&&bad<6;i+=4){if(run!==skyRun)return;await Promise.all(miss.slice(i,i+4).flatMap(o=>[skyFile(o,T),closeFile(o)]).map(async f=>{if(!await C.match(f))await C.add(f).catch(()=>{bad++})}));if(document.body.dataset.mode==='more')skyStatus()}
     if(run!==skyRun)return;
-    if(!bad)for(const k of await C.keys())if(!k.url.includes('/sky/'+T[0]+'/'))await C.delete(k); // keep one set only
+    if(!bad)for(const k of await C.keys())if(!k.url.includes('/sky/'+T[0]+'/')&&!k.url.includes('/sky/o/'))await C.delete(k); // keep one set and the close-ups
   }catch(e){bad++}
   if(run!==skyRun)return;skyRun=0;if(byHand)toast(bad?'Some sky images could not be loaded. Try again later.':'All sky images are on this device');skyStatus()}
 $('skyget').onclick=()=>skyStore(true);

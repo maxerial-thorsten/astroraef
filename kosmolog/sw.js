@@ -1,5 +1,5 @@
 // Kosmolog service worker: makes the app available offline
-const C='kosmolog-v61';
+const C='kosmolog-v62';
 const CORE=['./','./index.html','./manifest.webmanifest','./logo.png?v=55','./logo-s.png?v=55','./icon-48.png?v=55','./icon-192.png?v=55','./icon-512.png?v=55',
  'https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js','https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(CORE.map(u=>new Request(u,{cache:'reload'})))).then(()=>self.skipWaiting()))});

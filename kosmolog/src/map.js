@@ -88,28 +88,35 @@ SCL.addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b&&e.de
 let wKey='',wP=-1;
 function where(dd){const p=spOf(dd);if(Math.abs(p-wP)>.004){wP=p;SCL.style.setProperty('--p',p.toFixed(3))}
   const v=SV[Math.round(p)],off=ctl.target.distanceTo(sunP)>Math.max(12,dd);let w=WHERE[v];
-  if(off)w=ctl.target.length()<4?['Galactic centre',fmt(26700)+' from Earth']:sel?[title(sel),fmt(sel.d)+' from Earth']:WHERE[ctl.target.length()>R0?'kosmos':'mw'];
-  if(wKey!==w[0]){wKey=w[0];$('wt').textContent=w[0];$('ws').textContent=w[1];scaleOn(off?'':v)}}
+  const so=solo&&OBJ.find(o=>o.id===solo);if(so)w=[title(so),skySp?'Sky survey image: DSS2 / CDS':fmt(so.d)+' from Earth'];else if(off)w=ctl.target.length()<4?['Galactic centre',fmt(26700)+' from Earth']:sel?[title(sel),fmt(sel.d)+' from Earth']:WHERE[ctl.target.length()>R0?'kosmos':'mw'];
+  if(wKey!==w[0]+w[1]){wKey=w[0]+w[1];$('wt').textContent=w[0];$('ws').textContent=w[1];scaleOn(off||so?'':v)}}
 function frame(o){if(solo)setSolo(null);scaleOn('');const span=sunP.distanceTo(o.pos),dir=cam.position.clone().sub(ctl.target).normalize();dir.y=Math.max(dir.y,.55);dir.normalize();goTo(MID,Math.max(span*1.25,1.5)*vfit()*(mobile()?1.25:1),dir)}
 function offs(){const c=mobile()?(ti>=0?$('tour'):card):card;if(!c.classList.contains('open')){cam.clearViewOffset();return}
   if(!mobile())cam.setViewOffset(innerWidth,innerHeight,(card.offsetWidth+24)/2,0,innerWidth,innerHeight);else cam.setViewOffset(innerWidth,innerHeight,0,Math.min(c.offsetHeight,innerHeight*.5)/2-10,innerWidth,innerHeight)}
 
 // Photos in space: only the photo you are at is shown large, so pictures never cover each other
 const SPR=[],TL=new THREE.TextureLoader(),VIG=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d'),g=x.createRadialGradient(64,64,20,64,64,64);g.addColorStop(0,'#fff');g.addColorStop(1,'#000');x.fillStyle=g;x.fillRect(0,0,128,128);return new THREE.CanvasTexture(c)})();
-function buildSprites(){const v=++IMGV;SPR.forEach(s=>{scene.remove(s);if(s.material.map)s.material.map.dispose();s.material.dispose()});SPR.length=0;
+function buildSprites(){const v=++IMGV;SPR.forEach(s=>{scene.remove(s);if(s.material.map)s.material.map.dispose();s.material.dispose()});SPR.length=0;skySp=null;
 for(const oid of Object.keys(IMG)){const o=OBJ.find(x=>x.id===oid);if(!o)continue;
-  TL.load(IMG[oid].src,t0=>{if(v!==IMGV)return;const im=t0.image,k=Math.min(1,1024/Math.max(im.width,im.height)),cv=document.createElement('canvas');cv.width=Math.round(im.width*k);cv.height=Math.round(im.height*k);const cx2=cv.getContext('2d');cx2.drawImage(im,0,0,cv.width,cv.height);
+  TL.load(IMG[oid].src,t0=>{if(v===IMGV)mkSprite(o,t0.image)})}}
+function mkSprite(o,im,sky){const k=Math.min(1,1024/Math.max(im.width,im.height)),cv=document.createElement('canvas');cv.width=Math.round(im.width*k);cv.height=Math.round(im.height*k);const cx2=cv.getContext('2d');cx2.drawImage(im,0,0,cv.width,cv.height);
     const id=cx2.getImageData(0,0,cv.width,cv.height),D=id.data;
     // brighten luminance only, colours keep their hue
-    for(let k=0;k<D.length;k+=4){const Y=(.3*D[k]+.59*D[k+1]+.11*D[k+2])/255;if(Y<=0)continue;const n=Math.pow(Math.max(0,(Y-.05)/.95),.75)*1.15,f=n/Y;D[k]*=f;D[k+1]*=f;D[k+2]*=f}cx2.putImageData(id,0,0);const tx=new THREE.CanvasTexture(cv);
+    for(let k=0;k<D.length;k+=4){const Y=(.3*D[k]+.59*D[k+1]+.11*D[k+2])/255;if(Y<=0)continue;const n=sky?Y*.85:Math.pow(Math.max(0,(Y-.05)/.95),.75)*1.15,f=n/Y;D[k]*=f;D[k+1]*=f;D[k+2]*=f}cx2.putImageData(id,0,0);const tx=new THREE.CanvasTexture(cv);
     if('colorSpace' in tx)tx.colorSpace=THREE.SRGBColorSpace;else tx.encoding=THREE.sRGBEncoding;
     const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tx,alphaMap:VIG,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:0}));
-    const s=o.t==='G'?(o.gcd>R0?150:6):1.4,a=cv.width/cv.height;sp.scale.set(a>=1?s:s*a,a>=1?s/a:s,1);sp.position.copy(o.pos);sp.userData={id:o.id,op:0};sp.visible=false;SPR.push(sp);scene.add(sp)})}}
+    const s=o.t==='G'?(o.gcd>R0?150:6):1.4,a=cv.width/cv.height;sp.scale.set(a>=1?s:s*a,a>=1?s/a:s,1);sp.position.copy(o.pos);sp.userData={id:o.id,op:0};sp.visible=false;SPR.push(sp);scene.add(sp);return sp}
+// No photo of your own yet: flying there shows the sky survey image, and only then. It never appears on the map itself
+const CLOSE=new Map();let skySp=null;
+function closeUp(o){if(!CLOSE.has(o.id)){const p=new Promise((ok,no)=>{const im=new Image();im.onload=()=>ok(im);im.onerror=no;im.src=closeFile(o)}).catch(()=>skyImg(o).then(x=>x.im));p.catch(()=>CLOSE.delete(o.id));CLOSE.set(o.id,p)}return CLOSE.get(o.id)}
+function skyDrop(){if(!skySp)return;const s=skySp;skySp=null;const i=SPR.indexOf(s);if(i<0)return;SPR.splice(i,1);scene.remove(s);s.material.map.dispose();s.material.dispose()}
+async function skyFly(o){goTo(o.pos,o.t==='G'?170:o.gcd>R0?25:2);let im;try{im=await closeUp(o)}catch(e){if(sel===o)toast(navigator.onLine===false?'The sky image needs an internet connection':'The sky image cannot be loaded right now');return}
+  if(sel!==o||solo||ti>=0||IMG[o.id]||!cardOpen())return;skyDrop();skySp=mkSprite(o,im,true);skySp.userData.sky=true;soloFly(o)}
 const TANF=()=>Math.tan(cam.fov*Math.PI/360),sprQ=s=>Math.max(s.scale.x,s.scale.y)/(2*cam.position.distanceTo(s.position)*TANF());
 let sprT=0;function sprites(now){const sk=1-Math.exp(-Math.min(200,now-sprT)/130);sprT=now;let f=null;
-  if(solo)f=solo;else if(showPics){if(sel&&IMG[sel.id])f=sel.id;else{let bd=.45;SPR.forEach(s=>{if(sprQ(s)<.25)return;tv.copy(s.position).project(cam);if(tv.z>1)return;const e=Math.hypot(tv.x,tv.y);if(e<bd){bd=e;f=s.userData.id}})}}
+  if(solo)f=solo;else if(showPics){if(sel&&IMG[sel.id])f=sel.id;else{let bd=.45;SPR.forEach(s=>{if(s.userData.sky||sprQ(s)<.25)return;tv.copy(s.position).project(cam);if(tv.z>1)return;const e=Math.hypot(tv.x,tv.y);if(e<bd){bd=e;f=s.userData.id}})}}
   if(f!==focusId){focusId=f;paint()}
-  SPR.forEach(s=>{const me=s.userData.id===f,q=me?sprQ(s):0,t=me?(solo?1:Math.min(1,Math.max(0,(q-.24)/.22))*(1-solOp)):0;s.userData.op+=(t-s.userData.op)*sk;s.layers.set(solo&&me?1:0);s.material.opacity=s.userData.op;s.visible=s.userData.op>.01})}
+  SPR.forEach(s=>{const me=s.userData.id===f,q=me?sprQ(s):0,t=me?(solo?1:Math.min(1,Math.max(0,(q-.24)/.22))*(1-solOp)):0;s.userData.op+=(t-s.userData.op)*sk;s.layers.set(solo&&me?1:0);s.material.opacity=s.userData.op;s.visible=s.userData.op>.01});if(skySp&&solo!==skySp.userData.id&&skySp.userData.op<.01)skyDrop()}
 
 // Object card
 const card=$('card');
@@ -128,6 +135,7 @@ const cardOpen=()=>card.classList.contains('open')||$('gal').classList.contains(
 function cardLay(){if(cardOpen())layOpen('card',()=>{clusterClose();select(null)});else setTimeout(()=>{if(!cardOpen())layClose('card')},0)}
 function select(o,quiet){if(solo&&!(o&&o.id===solo&&IMG[solo]))setSolo(null);sel=o;curBody=null;if(!o){card.classList.remove('open');document.body.classList.remove('carded');ray.geometry.setFromPoints([sunP,sunP]);paint();offs();cardLay();return}
   ray.geometry.setFromPoints([sunP,o.pos]);MID.copy(sunP).add(o.pos).multiplyScalar(.5);midL.el.textContent=fmt(o.d);pulseT0=performance.now();
+  if(!quiet&&!IMG[o.id])closeUp(o).catch(()=>{}); // ready before the flight starts
   if(quiet){card.classList.remove('open');paint();offs();cardLay();return}
   const has=!!IMG[o.id];$('cn').textContent=title(o);$('ci').textContent=(o.name?o.id+', ':'')+tname(o).toLowerCase();$('cl').innerHTML=esc(fmt(o.d))+'<span> from Earth</span>';
   heroOf(o.id,title(o));const [when,era]=lightInfo(o.d);
@@ -147,7 +155,7 @@ $('cmore').onclick=$('cgrab').onclick=()=>mini(!card.classList.contains('mini'))
 document.querySelector('.ctxt').onclick=()=>{if(card.classList.contains('mini'))mini(false)};
 // Pull the strip up for more, push it down to make it small or close it
 {let y0=null;card.addEventListener('touchstart',e=>{y0=card.scrollTop<=0?e.touches[0].clientY:null},{passive:true});card.addEventListener('touchend',e=>{if(y0===null||!mobile())return;const d=e.changedTouches[0].clientY-y0,m=card.classList.contains('mini');y0=null;if(m&&d<-24)mini(false);else if(!m&&d>50&&card.scrollTop<=0)mini(true);else if(m&&d>30)select(null)},{passive:true})}
-$('cfly').onclick=()=>{if(!sel&&curBody){goTo(curBody.p().clone(),curBody.fd||.12,curBody===SGR?BHDIR():null,1200);return}if(!sel)return;if(solo){frame(sel);return}if(!soloFly(sel))goTo(sel.pos,sel.t==='G'?90:sel.gcd>R0?25:2)};
+$('cfly').onclick=()=>{if(!sel&&curBody){goTo(curBody.p().clone(),curBody.fd||.12,curBody===SGR?BHDIR():null,1200);return}if(!sel)return;if(solo){frame(sel);return}if(!soloFly(sel))skyFly(sel)};
 $('cadd').onclick=()=>{const id=sel?sel.id:curBody?curBody.n:null;if(id)addTo(id)};
 $('cshare').onclick=()=>{const id=sel?sel.id:curBody?curBody.n:null;if(id&&IMG[id])shareOpen(IMG[id].list[0].key)};
 
