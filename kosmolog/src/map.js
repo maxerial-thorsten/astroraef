@@ -40,7 +40,7 @@ function bodyPins(placed,free){const W=innerWidth,H=innerHeight,on=showPics&&sol
     p.el.style.display='';p.el.style.transform=`translate(${s[0].toFixed(1)}px,${s[1].toFixed(1)}px)`;const st=p.el.style;st.setProperty('--dx',dx.toFixed(1)+'px');st.setProperty('--dy',dy.toFixed(1)+'px');st.setProperty('--r',(r-24)+'px');st.setProperty('--a',a+'deg');p.el.classList.toggle('on',curBody===p.b)})}
 const W0=()=>innerWidth;
 function label(){
-  const d=cam.position.distanceTo(ctl.target),placed=intro||ti>=0?[]:[[mobile()?104:150,34,mobile()?208:300,64],[W0()-30,34,70,64]],W=innerWidth,H=innerHeight,nr=d<150;
+  const d=cam.position.distanceTo(ctl.target),placed=intro||ti>=0?[]:[[mobile()?146:150,34,mobile()?292:300,64],[W0()-30,34,70,64]],W=innerWidth,H=innerHeight,nr=d<150;
   const free=(x,y,w,h)=>!placed.some(r=>Math.abs(r[0]-x)<(w+r[2])/2&&Math.abs(r[1]-y)<(h+r[3])/2);
   const show=(el,s,t)=>{if(s){el.style.display='';el.style.transform=`translate(${s[0].toFixed(1)}px,${s[1].toFixed(1)}px) translate(-50%,${t})`}else el.style.display='none'};
   // pins first
@@ -88,7 +88,7 @@ SCL.addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b&&e.de
 let wKey='',wP=-1;
 function where(dd){const p=spOf(dd);if(Math.abs(p-wP)>.004){wP=p;SCL.style.setProperty('--p',p.toFixed(3))}
   const v=SV[Math.round(p)],off=ctl.target.distanceTo(sunP)>Math.max(12,dd);let w=WHERE[v];
-  const so=solo&&OBJ.find(o=>o.id===solo);if(so)w=[title(so),skySp?'Sky survey image: DSS2 / CDS':fmt(so.d)+' from Earth'];else if(off)w=ctl.target.length()<4?['Galactic centre',fmt(26700)+' from Earth']:sel?[title(sel),fmt(sel.d)+' from Earth']:WHERE[ctl.target.length()>R0?'kosmos':'mw'];
+  const so=solo&&OBJ.find(o=>o.id===solo);if(so)w=[title(so),skySp?'Sky survey image: DSS2 / CDS':fmt(so.d)+' from Earth'];else if(sel)w=WHERE[sel.gcd>R0?'kosmos':sel.d<8000?'sonne':'mw'];else if(off)w=ctl.target.length()<4?['Galactic centre',fmt(26700)+' from Earth']:WHERE[ctl.target.length()>R0?'kosmos':'mw'];
   if(wKey!==w[0]+w[1]){wKey=w[0]+w[1];$('wt').textContent=w[0];$('ws').textContent=w[1];scaleOn(off||so?'':v)}}
 function frame(o){if(solo)setSolo(null);scaleOn('');const span=sunP.distanceTo(o.pos),dir=cam.position.clone().sub(ctl.target).normalize();dir.y=Math.max(dir.y,.55);dir.normalize();goTo(MID,Math.max(span*1.25,1.5)*vfit()*(mobile()?1.25:1),dir)}
 function offs(){const c=mobile()?(ti>=0?$('tour'):card):card;if(!c.classList.contains('open')){cam.clearViewOffset();return}
@@ -102,7 +102,9 @@ for(const oid of Object.keys(IMG)){const o=OBJ.find(x=>x.id===oid);if(!o)continu
 function mkSprite(o,im,sky){const k=Math.min(1,1024/Math.max(im.width,im.height)),cv=document.createElement('canvas');cv.width=Math.round(im.width*k);cv.height=Math.round(im.height*k);const cx2=cv.getContext('2d');cx2.drawImage(im,0,0,cv.width,cv.height);
     const id=cx2.getImageData(0,0,cv.width,cv.height),D=id.data;
     // brighten luminance only, colours keep their hue
-    for(let k=0;k<D.length;k+=4){const Y=(.3*D[k]+.59*D[k+1]+.11*D[k+2])/255;if(Y<=0)continue;const n=sky?Y*.85:Math.pow(Math.max(0,(Y-.05)/.95),.75)*1.15,f=n/Y;D[k]*=f;D[k+1]*=f;D[k+2]*=f}cx2.putImageData(id,0,0);const tx=new THREE.CanvasTexture(cv);
+    // the grey of the sky background goes, so that the object floats in space without a visible frame
+    let bg=.05;if(!sky&&/[GKO]/.test(o.t)){const L=[];for(let k=0;k<D.length;k+=4*97)L.push((.3*D[k]+.59*D[k+1]+.11*D[k+2])/255);L.sort((a,b)=>a-b);bg=Math.max(.05,Math.min(.4,L[Math.floor(L.length*.5)]+.015))}
+    for(let k=0;k<D.length;k+=4){const Y=(.3*D[k]+.59*D[k+1]+.11*D[k+2])/255;if(Y<=0)continue;const n=sky?Y*.85:Math.pow(Math.max(0,(Y-bg)/(1-bg)),.75)*1.15,f=n/Y;D[k]*=f;D[k+1]*=f;D[k+2]*=f}cx2.putImageData(id,0,0);const tx=new THREE.CanvasTexture(cv);
     if('colorSpace' in tx)tx.colorSpace=THREE.SRGBColorSpace;else tx.encoding=THREE.sRGBEncoding;
     const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tx,alphaMap:VIG,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:0}));
     const s=o.t==='G'?(o.gcd>R0?150:6):1.4,a=cv.width/cv.height;sp.scale.set(a>=1?s:s*a,a>=1?s/a:s,1);sp.position.copy(o.pos);sp.userData={id:o.id,op:0};sp.visible=false;SPR.push(sp);scene.add(sp);return sp}
@@ -167,7 +169,7 @@ const FIND=OBJ.map(o=>({id:o.id,n:title(o),s:(o.id+' '+o.id.replace(' ','')+' '+
   .concat([{id:'Sgr A*',n:'Black hole Sagittarius A*',s:'sgr a* sagittarius a black hole center centre',t:'Centre of the Milky Way',c:'#ffb060',go:goBH}]).concat(BODY.map(b=>({id:b.n,n:b.n,s:b.n.toLowerCase(),t:b.t,c:'#ffe6a0',go:()=>{VIEWS.erde();showBody(b)}})));
 let fres=[];
 function find(v){v=v.toLowerCase().trim();const sq=v.replace(/\s+/g,'');fres=!v?[]:FIND.map(f=>({f,r:f.id.toLowerCase().replace(/\s/g,'')===sq?0:f.n.toLowerCase().startsWith(v)?1:f.s.includes(v)?2:9})).filter(x=>x.r<9).sort((a,b)=>a.r-b.r).slice(0,6).map(x=>x.f);
-  $('qres').innerHTML=fres.map((f,i)=>`<button data-i="${i}"><i style="background:${f.c}"></i><span>${esc(f.n)}<small>${esc(f.n===f.id?f.t:f.id+' · '+f.t)}</small></span></button>`).join('')||(v?'<p>Nothing found</p>':'');$('qres').classList.toggle('open',!!v)}
+  $('qres').innerHTML=fres.map((f,i)=>`<button data-i="${i}"><i style="background:${f.c}"></i><span>${esc(f.n)}<small>${esc(f.n===f.id?f.t:f.id+' · '+f.t)}</small></span></button>`).join('')||(v?'<p>Nothing found. Try a name or a number, such as Orion or M42.</p>':'');$('qres').classList.toggle('open',!!v)}
 $('q').addEventListener('input',e=>find(e.target.value));
 $('q').addEventListener('keydown',e=>{if(e.key==='Enter'&&fres[0])go(0);if(e.key==='Escape'){find('');e.target.blur()}});
 function go(i){const f=fres[i];$('q').value='';find('');$('q').blur();finding(false);if(f)f.go()}
@@ -179,13 +181,13 @@ function clusterClose(){$('gal').classList.remove('open');if(!card.classList.con
 $('strip').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(!b)return;const o=OBJ.find(x=>x.id===b.dataset.id);clusterClose();select(o);frame(o)});$('galx').onclick=clusterClose;
 
 // Tour: from the outside in through your own photos, then home
-function tourGo(i){if(!TOUR.length){toast('Add photos first, then the tour can start.');return}if(solo)setSolo(null);clusterClose();ti=Math.max(0,Math.min(TOUR.length,i));document.body.classList.add('touring');$('tour').classList.add('open');
+function tourGo(i){if(!TOUR.length){toast('Add photos first, then the tour can start.');return}if(solo)setSolo(null);clusterClose();ti=Math.max(0,Math.min(TOUR.length,i));document.body.classList.add('touring');$('tour').classList.add('open');layOpen('tour',()=>{if(ti>=0)tourEnd()});
   $('tprev').disabled=ti===0;$('tnext').textContent=ti>=TOUR.length?'Again':ti===TOUR.length-1?'Home':'Next';$('tprog').style.width=(ti/TOUR.length*100)+'%';
   if(ti===TOUR.length){select(null);$('tname').textContent='Home';$('tdist').textContent='Earth and the Solar System';offs();goTo(sunP,.9*vfit(),new THREE.Vector3(.2,.7,.68),3200);return}
   const o=TOUR[ti],dir=sunP.clone().sub(o.pos).normalize();dir.y+=.25;dir.normalize();
   const prev=ti>0?TOUR[ti-1].pos:cam.position,dur=1800+Math.min(2600,Math.log10(1+prev.distanceTo(o.pos))*900),sp=SPR.find(s=>s.userData.id===o.id),sc=sp?Math.max(sp.scale.y,sp.scale.x/cam.aspect*.95):1.4;
   select(o,true);$('tname').textContent=title(o);$('tdist').textContent=`${ti+1} of ${TOUR.length} · ${fmt(o.d)}`;offs();goTo(o.pos,sc*1.45,dir,dur)}
-function tourEnd(){ti=-1;document.body.classList.remove('touring');$('tour').classList.remove('open');select(null);scaleOn('mw');VIEWS.mw()}
+function tourEnd(){ti=-1;document.body.classList.remove('touring');$('tour').classList.remove('open');select(null);layClose('tour');scaleOn('mw');VIEWS.mw()}
 $('tnext').onclick=()=>tourGo(ti>=TOUR.length?0:ti+1);$('tprev').onclick=()=>tourGo(ti-1);$('tend').onclick=tourEnd;
 addEventListener('keydown',e=>{if(ti<0)return;if(e.key==='ArrowRight'){e.preventDefault();tourGo(ti>=TOUR.length?0:ti+1)}if(e.key==='ArrowLeft')tourGo(ti-1);if(e.key==='Escape')tourEnd()});
 

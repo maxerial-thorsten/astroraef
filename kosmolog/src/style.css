@@ -183,3 +183,14 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:7px 14px;margin:14px 0;font-s
 #mgrid .chap:first-child{margin-top:24px}.jr.one{width:calc(50% - 5px)}#mdemo{margin-top:30px}
 @media(max-width:760px){.solo #card:not(.mini){max-height:48vh;max-height:48dvh}.solo #card:not(.mini) #chero{display:none}}
 @media(max-width:760px){.solo #card.has:not(.mini)>.x{top:12px;right:12px;background:none;color:var(--mute)}}
+
+/* Quality pass: readable names on the bright arms, clear dialogs, everything visible without scrolling */
+.lb{text-shadow:0 0 3px #000,0 0 3px #000,0 0 6px #000,0 0 10px #000}
+.pin:has(b:not(:empty)){z-index:2}
+.btn.main.danger{background:#ff8f8f;border-color:#ff8f8f;color:#1d0508}
+#strip{align-items:flex-start}#qres{width:100%}#qres p{line-height:1.45}
+.item input{text-overflow:ellipsis;padding-right:10px}.item input::-webkit-search-cancel-button{display:none}
+.obl{flex-wrap:wrap;gap:2px 12px}
+.cel>img{width:104px;height:104px;margin:0 auto 12px}.cel>p{margin-bottom:14px}
+#cbadge .badge{display:flex;align-items:center;gap:9px;padding:9px 11px}#cbadge .badge svg{width:22px;height:22px;margin:0;flex:none}#cbadge .badge b{font-size:14px}#cbadge .badge small{display:none}#cbadge>:last-child:nth-child(odd){grid-column:1/-1}
+.lb.bhl{background:radial-gradient(closest-side,rgba(4,6,11,.8),rgba(4,6,11,.55) 60%,transparent);padding:6px 14px}
