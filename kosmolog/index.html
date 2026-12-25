@@ -271,7 +271,7 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:7px 14px;margin:14px 0;font-s
 <h3 class="sec">Show</h3><div class="box" id="filters"></div>
 <h3 class="sec">Your photos</h3><div class="box"><p class="sub" id="datasub"></p><p class="sub">They exist only on this device. A backup keeps them safe.</p><div class="row2"><button class="btn" id="expbtn">Create backup</button><button class="btn" id="impbtn">Restore</button></div><button class="btn wide" id="demobtn"></button><button class="btn wide danger" id="wipebtn">Delete all photos</button></div>
 <div id="instsec"><h3 class="sec">Install</h3><div class="box"><button class="btn wide main" id="instbtn" hidden>Install Kosmolog</button><p class="sub" id="insthint">iPhone: in Safari tap Share, then Add to Home Screen. Android: open the browser menu and tap Install app.</p></div></div>
-<h3 class="sec">About</h3><div class="box"><p class="brand"><img src="logo-s.png?v=55" alt="" width="34" height="34">Kosmolog</p><button class="btn wide" id="introbtn">Watch the introduction again</button><p class="sub">Kosmolog is a project of the astronomy club AstroRaef. Object data: Messier and Caldwell lists (Wikipedia), OpenNGC, Stellarium. Stars and constellations: d3-celestial. Sky images: Digitized Sky Survey (DSS2), STScI/NASA, coloured by CDS Strasbourg, for non-commercial use. Place search: © OpenStreetMap contributors. Some distances are rounded; Sun and Moon use approximate formulas.</p><p class="sub">Version 5.14, 25 December 2026</p></div></section>
+<h3 class="sec">About</h3><div class="box"><p class="brand"><img src="logo-s.png?v=55" alt="" width="34" height="34">Kosmolog</p><button class="btn wide" id="introbtn">Watch the introduction again</button><p class="sub">Kosmolog is a project of the astronomy club AstroRaef. Object data: Messier and Caldwell lists (Wikipedia), OpenNGC, Stellarium. Stars and constellations: d3-celestial. Sky images: Digitized Sky Survey (DSS2), STScI/NASA, coloured by CDS Strasbourg, for non-commercial use. Place search: © OpenStreetMap contributors. Some distances are rounded; Sun and Moon use approximate formulas.</p><p class="sub">Version 5.15, 25 December 2026</p></div></section>
 
 <aside id="obs" aria-label="Plan"><button class="x" id="obsx" aria-label="Close">×</button><h2 id="obn"></h2><p id="obi"></p><div id="obf"></div><div class="obl"><p class="sub" id="obfs"></p><p class="sub" id="obsrc" hidden>Image: DSS2 / CDS</p></div><div class="ogrid" id="obg"></div><svg id="obc" viewBox="0 0 320 118" role="img" aria-label="Height above the horizon tonight"></svg><p class="sub">Height above the horizon tonight. The pale line is the Moon.</p><div class="row2"><button class="btn main" id="obsky">Show in the sky</button><button class="btn" id="obmap">Show on the map</button></div></aside>
 
@@ -1095,8 +1095,22 @@ function scr(p){tv.copy(p).project(cam);if(tv.z>1)return null;return [(tv.x+1)/2
 
 // Photo pins: one round thumbnail per photographed object, neighbours share one pin with a counter
 let PINS=[];
+// Where in the photo is the object? The brightest soft patch wins, sharp stars hardly count. Only for kinds with a clear middle
+function objCentre(im,t){if(!/[GKP]/.test(t))return null;const n=48,c=document.createElement('canvas');c.width=c.height=n;const x=c.getContext('2d',{willReadFrequently:true});x.imageSmoothingQuality='high';x.drawImage(im,0,0,n,n);const d=x.getImageData(0,0,n,n).data,A=[];for(let k=0;k<d.length;k+=4)A.push(.3*d[k]+.59*d[k+1]+.11*d[k+2]);
+  const L=A.map((_,k)=>{const w=[];for(let j=-1;j<2;j++)for(let i=-1;i<2;i++){const X=k%n+i,Y=Math.floor(k/n)+j;if(X>=0&&Y>=0&&X<n&&Y<n)w.push(A[Y*n+X])}return w.sort((a,b)=>a-b)[w.length>>1]});
+  const S=L.slice().sort((a,b)=>a-b),lo=S[Math.floor(n*n*.6)],mx=S[n*n-9];if(mx-lo<12)return null;
+  let cx=.5,cy=.5;for(const rad of [.9,.35,.2,.2]){let W=0,X=0,Y=0;L.forEach((l,k)=>{const u=(k%n+.5)/n,v=(Math.floor(k/n)+.5)/n;if(Math.hypot(u-cx,v-cy)>rad)return;const z=Math.pow(Math.max(0,l-lo),2);W+=z;X+=z*u;Y+=z*v});if(!W)return null;cx=X/W;cy=Y/W}
+  const at=L.filter((l,k)=>Math.hypot((k%n+.5)/n-cx,(Math.floor(k/n)+.5)/n-cy)<.045),m=at.reduce((a,b)=>a+b,0)/at.length;
+  if(m<lo+(mx-lo)*.45)return null; // several galaxies in one photo: the middle between them is empty sky
+  // another galaxy of similar weight: better leave the photo as it is than show the wrong one
+  let near=0,all=0;L.forEach((l,k)=>{const z=Math.pow(Math.max(0,l-lo-(mx-lo)*.15),2);all+=z;if(Math.hypot((k%n+.5)/n-cx,(Math.floor(k/n)+.5)/n-cy)<.2)near+=z});if(near<all*.7)return null;
+  return Math.max(Math.abs(cx-.5),Math.abs(cy-.5))<.05?null:[cx,cy]}
+// A copy cut around the object; the photo itself is never touched
+const PINC=new Map();
+function pinImg(el,r,t){if(PINC.has(r.key)){el.src=PINC.get(r.key);return}el.src=r.thumb;if(!/[GKP]/.test(t))return;const im=new Image();im.onload=()=>{const q=objCentre(im,t);if(!q)return;const w=im.naturalWidth,h=im.naturalHeight,m=Math.min(w,h),a=Math.max(m*.3,Math.min(m/2,q[0]*w,(1-q[0])*w,q[1]*h,(1-q[1])*h))*2,S=144,c=document.createElement('canvas');c.width=c.height=S;const x=c.getContext('2d');x.imageSmoothingQuality='high';
+    x.drawImage(im,Math.max(0,Math.min(w-a,q[0]*w-a/2)),Math.max(0,Math.min(h-a,q[1]*h-a/2)),a,a,0,0,S,S);const u=c.toDataURL('image/jpeg',.88);PINC.set(r.key,u);el.src=u};im.src=r.thumb}
 function buildPins(){PINS.forEach(p=>p.el.remove());PINS=[];for(const id of Object.keys(IMG)){const o=OBJ.find(x=>x.id===id);if(!o)continue;
-  const el=document.createElement('div');el.className='pin';el.style.setProperty('--c',TYPES[o.t][1]);el.innerHTML='<img alt=""><b></b><span></span>';el.querySelector('img').src=IMG[id].list[0].thumb;el.querySelector('span').textContent=title(o);LB.appendChild(el);PINS.push({o,el,b:el.querySelector('b'),n:0,members:[],x:0,y:0,on:false})}}
+  const el=document.createElement('div');el.className='pin';el.style.setProperty('--c',TYPES[o.t][1]);el.innerHTML='<img alt=""><b></b><span></span>';pinImg(el.querySelector('img'),IMG[id].list[0],o.t);el.querySelector('span').textContent=title(o);LB.appendChild(el);PINS.push({o,el,b:el.querySelector('b'),n:0,members:[],x:0,y:0,on:false})}}
 // Sun, Moon and planets: the photo stands beside the body on a short line, so nothing in the Solar System is covered
 let BPINS=[];
 function buildBodyPins(){BPINS.forEach(p=>p.el.remove());BPINS=[];BODY.forEach(b=>{if(!IMG[b.n])return;const el=document.createElement('div');el.className='bpin';el.innerHTML='<i></i><img alt=""><span></span>';el.querySelector('img').src=IMG[b.n].list[0].thumb;el.querySelector('span').textContent=b.n;LB.appendChild(el);BPINS.push({b,el,on:false,c:0,cx:0,cy:0})})}
@@ -1167,11 +1181,11 @@ const SPR=[],TL=new THREE.TextureLoader(),VIG=(()=>{const c=document.createEleme
 function buildSprites(){const v=++IMGV;SPR.forEach(s=>{scene.remove(s);if(s.material.map)s.material.map.dispose();s.material.dispose()});SPR.length=0;skySp=null;
 for(const oid of Object.keys(IMG)){const o=OBJ.find(x=>x.id===oid);if(!o)continue;
   TL.load(IMG[oid].src,t0=>{if(v===IMGV)mkSprite(o,t0.image)})}}
-function mkSprite(o,im,sky){const k=Math.min(1,1024/Math.max(im.width,im.height)),cv=document.createElement('canvas');cv.width=Math.round(im.width*k);cv.height=Math.round(im.height*k);const cx2=cv.getContext('2d');cx2.drawImage(im,0,0,cv.width,cv.height);
+function mkSprite(o,im,sky){const k=Math.min(1,1024/Math.max(im.width,im.height)),q=sky?null:objCentre(im,o.t),hx=q?Math.max(.3,Math.min(q[0],1-q[0])):.5,hy=q?Math.max(.3,Math.min(q[1],1-q[1])):.5,cv=document.createElement('canvas');cv.width=Math.round(im.width*k*hx*2);cv.height=Math.round(im.height*k*hy*2);const cx2=cv.getContext('2d');cx2.drawImage(im,q?(hx-q[0])*im.width*k:0,q?(hy-q[1])*im.height*k:0,im.width*k,im.height*k);
     const id=cx2.getImageData(0,0,cv.width,cv.height),D=id.data;
     // brighten luminance only, colours keep their hue
     // the grey of the sky background goes, so that the object floats in space without a visible frame
-    let bg=.05;if(!sky&&/[GKO]/.test(o.t)){const L=[];for(let k=0;k<D.length;k+=4*97)L.push((.3*D[k]+.59*D[k+1]+.11*D[k+2])/255);L.sort((a,b)=>a-b);bg=Math.max(.05,Math.min(.4,L[Math.floor(L.length*.5)]+.015))}
+    let bg=.05;if(!sky&&/[GKO]/.test(o.t)){const L=[];for(let k=0;k<D.length;k+=4*97)D[k+3]>250&&L.push((.3*D[k]+.59*D[k+1]+.11*D[k+2])/255);L.sort((a,b)=>a-b);bg=Math.max(.05,Math.min(.4,L[Math.floor(L.length*.5)]+.015))}
     for(let k=0;k<D.length;k+=4){const Y=(.3*D[k]+.59*D[k+1]+.11*D[k+2])/255;if(Y<=0)continue;const n=sky?Y*.85:Math.pow(Math.max(0,(Y-bg)/(1-bg)),.75)*1.15,f=n/Y;D[k]*=f;D[k+1]*=f;D[k+2]*=f}cx2.putImageData(id,0,0);const tx=new THREE.CanvasTexture(cv);
     if('colorSpace' in tx)tx.colorSpace=THREE.SRGBColorSpace;else tx.encoding=THREE.sRGBEncoding;
     const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tx,alphaMap:VIG,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:0}));
@@ -1732,7 +1746,7 @@ addEventListener('resize',()=>{size();if(pOn)pDraw()});size();document.body.data
   setTimeout(()=>skyStore(),6000);
   if('serviceWorker' in navigator&&location.protocol==='https:'){const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});let rl=false;
     navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had||rl)return;rl=true;if(performance.now()<8000&&document.body.dataset.mode==='map'&&!LAY.length)location.reload();else toast('A new version is ready. Tap to load it.',12000,()=>location.reload())})}})();
-window.__k=()=>({USER,cap,TOUR,OBJ,IMG,LOC,guess,solo,sel,SPR,cam,PICKS,NIGHT,SC,judge,focusId,PINS,BPINS,ti});
+window.__k=()=>({objCentre,USER,cap,TOUR,OBJ,IMG,LOC,guess,solo,sel,SPR,cam,PICKS,NIGHT,SC,judge,focusId,PINS,BPINS,ti});
 VIEWS.mw(1);if(!intro)scaleUse(4500);requestAnimationFrame(loop);
 
 })();
