@@ -125,7 +125,7 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:7px 14px;margin:14px 0;font-s
 
 /* Photos */
 .add{flex:none}.seg{display:flex;background:var(--box);border-radius:99px;padding:3px;margin:12px 0 16px}.seg button{flex:1}
-#mhero{position:relative;display:block;width:calc(100% + 2*var(--pp));height:min(430px,54vh);margin:0 calc(-1*var(--pp)) 14px;padding:0;border:0;overflow:hidden;background:#000}#mhero img{width:100%;height:100%;object-fit:cover;display:block}#mhero div{position:absolute;left:0;right:0;bottom:0;padding:90px var(--pp) 16px;background:linear-gradient(#0000,#000c);text-align:left}#mhero small{display:block;font-size:13px;color:#cdd6e6}#mhero b{display:block;font-size:28px;line-height:1.1;margin:2px 0 3px}#mhero span{font-size:14px;color:#cdd6e6}
+
 .stat{color:var(--mute);font-size:15px;line-height:1.3}#mine header{align-items:flex-start}#mine .add{margin-top:2px}
 .chap{margin-top:34px}.chap header{display:block!important;min-height:0!important;padding:0!important;margin-bottom:14px}.chap h3{font-size:24px;line-height:1.15;font-weight:700}.chap header p{color:var(--mute);font-size:14px;margin-top:2px}
 .jr{display:flex;gap:10px;margin-bottom:18px;align-items:flex-start}.jr em{position:absolute;right:7px;top:7px;font-style:normal;font-size:12px;line-height:20px;padding:0 9px;border-radius:99px;background:rgba(4,6,11,.72);color:#fff}.jr button{position:relative;padding:0;border:0;background:none;text-align:left;min-width:0}.jr img{display:block;width:100%;object-fit:cover;background:#0b111d;border-radius:4px;margin-bottom:8px}.jr b{display:block;font-size:15px;font-weight:500;line-height:1.25}.jr small{display:block;font-size:13px;color:var(--mute);line-height:1.35}
@@ -179,3 +179,4 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:7px 14px;margin:14px 0;font-s
 #card.has:not(.mini)>.x{top:22px;right:22px;width:40px;height:40px;border-radius:50%;background:rgba(4,6,11,.72);color:#fff}
 @media(max-width:760px){#card.has:not(.mini)>.x{top:27px;right:23px}}
 #vn{display:inline-block;background:rgba(4,6,11,.72);color:#fff;border-radius:99px;padding:3px 11px}#vn:empty{display:none}
+#mgrid .chap:first-child{margin-top:24px}.jr.one{width:calc(50% - 5px)}#mdemo{margin-top:30px}

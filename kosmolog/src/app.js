@@ -99,16 +99,16 @@ const mineSet=()=>{const own=USER.filter(r=>!r.demo);return own.length?own:USER}
 const ASP=new Map();
 const albumIds=()=>[...new Set(USER.map(r=>r.obj))].map(id=>{const o=OBJ.find(x=>x.id===id);return {id,o,g:!o?0:o.t==='G'?2:1,d:o?o.d:[...BODYN].indexOf(id)}}).sort((a,b)=>a.g-b.g||a.d-b.d);
 const CHAP=[['Solar System','Close to home'],['Milky Way','Nebulae and star clusters in our own galaxy'],['Beyond','Other galaxies, each with billions of stars']];
-function albumRows(L){const R=[];let i=0,k=0;while(i<L.length){const wide=(k%3===0&&L.length!==2)||i===L.length-1;R.push(L.slice(i,i+(wide?1:2)));i+=wide?1:2;k++}return R}
+// No photo stands above the others: always side by side, three in the last row if one would be left over
+function albumRows(L){const R=[];let i=0;while(i<L.length){const n=L.length-i===3?3:2;R.push(L.slice(i,i+n));i+=n}return R}
 let albV=0;
-async function renderAlbum(){const v=++albV,A=albumIds(),pick=id=>{const L=IMG[id].list;return L.length>1&&L[0].key===USER[0].key?L[1]:L[0]}; // the cover shows the newest photo, its tile the next one
+async function renderAlbum(){const v=++albV,A=albumIds(),pick=id=>IMG[id].list[0];
   await Promise.all(A.map(({id})=>{const r=pick(id);if(ASP.has(r.key))return;return new Promise(ok=>{const im=new Image();im.onload=()=>{ASP.set(r.key,im.naturalWidth/im.naturalHeight);ok()};im.onerror=()=>ok();im.src=r.thumb})}));if(v!==albV)return;
-  const tile=(x,one)=>{const L=IMG[x.id].list,r=pick(x.id),a=Math.max(one?.8:.6,Math.min(2.2,ASP.get(r.key)||1));return `<button data-key="${esc(r.key)}" style="flex:${one?1:a.toFixed(3)} 1 0"><img src="${r.src}" alt="" loading="lazy" decoding="async" style="aspect-ratio:${a.toFixed(3)}">${L.length>1?`<em>${L.length} photos</em>`:''}<b>${esc(objName(x.id))}</b><small>${x.o?fmt(x.o.d):'&nbsp;'}</small></button>`};
-  const cov=USER[0].obj,g0=A[0].g; // the cover is not repeated right below itself
-  $('mgrid').innerHTML=CHAP.map(([n,t],g)=>{let L=A.filter(x=>x.g===g);if(g===g0&&L[0].id===cov){if(L.length===1&&IMG[cov].list.length===1)L=[];else L.push(L.shift())}return L.length?`<section class="chap"><header><h3>${n}</h3><p>${t}</p></header>${albumRows(L).map(r=>`<div class="jr">${r.map(x=>tile(x,r.length===1)).join('')}</div>`).join('')}</section>`:''}).join('')}
+  const tile=(x,one)=>{const L=IMG[x.id].list,r=pick(x.id),a=Math.max(.6,Math.min(2.2,ASP.get(r.key)||1));return `<button data-key="${esc(r.key)}" style="flex:${one?1:a.toFixed(3)} 1 0"><img src="${r.src}" alt="" loading="lazy" decoding="async" style="aspect-ratio:${a.toFixed(3)}">${L.length>1?`<em>${L.length} photos</em>`:''}<b>${esc(objName(x.id))}</b><small>${x.o?fmt(x.o.d):'&nbsp;'}</small></button>`};
+  $('mgrid').innerHTML=CHAP.map(([n,t],g)=>{const L=A.filter(x=>x.g===g);return L.length?`<section class="chap"><header><h3>${n}</h3><p>${t}</p></header>${albumRows(L).map(r=>`<div class="jr${r.length===1?' one':''}">${r.map(x=>tile(x,r.length===1)).join('')}</div>`).join('')}</section>`:''}).join('')}
 function renderPhotos(){const n=USER.length,own=mineSet(),only=n>0&&own[0].demo;$('mempty').hidden=!!n;$('mfull').hidden=!n;$('pseg').hidden=!n;$('addbtn').hidden=!n;$('mstat').textContent='';if(!n)pageSeg('p');
-  if(n){const h=USER[0],no=new Set(own.map(r=>r.obj)).size;$('mhero').querySelector('img').src=h.url;$('mhero').querySelector('b').textContent=objName(h.obj);$('mhero').querySelector('span').textContent=fmtWhen(h.when);$('mhero').onclick=()=>viewer(h.key);
-    $('mstat').textContent=`${plural(own.length,'photo')} of ${plural(no,'object')}`+(own.length<n?`, plus ${plural(n-own.length,'sample')}`:'');
+  if(n){const no=new Set(own.map(r=>r.obj)).size;
+    $('mstat').textContent=`${plural(own.length,only?'sample photo':'photo')} of ${plural(no,'object')}`+(own.length<n?`, plus ${plural(n-own.length,'sample')}`:'');
     $('mdemo').hidden=own.length===n&&!only;$('mdemo').querySelector('p').textContent=only?'These are sample photos by the astronomy club AstroRaef. Add your own and make this map yours.':'The sample photos by AstroRaef are still mixed in with yours.';renderAlbum()}
   $('datasub').textContent=n?plural(n,'photo')+' stored on this device.':'No photos stored yet.';$('demobtn').textContent=USER.some(r=>r.demo)?'Remove the sample photos':'Load sample photos';renderColl()}
 $('mgrid').addEventListener('click',e=>{const b=e.target.closest('[data-key]');if(b)viewer(b.dataset.key)});

@@ -146,7 +146,7 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:7px 14px;margin:14px 0;font-s
 
 /* Photos */
 .add{flex:none}.seg{display:flex;background:var(--box);border-radius:99px;padding:3px;margin:12px 0 16px}.seg button{flex:1}
-#mhero{position:relative;display:block;width:calc(100% + 2*var(--pp));height:min(430px,54vh);margin:0 calc(-1*var(--pp)) 14px;padding:0;border:0;overflow:hidden;background:#000}#mhero img{width:100%;height:100%;object-fit:cover;display:block}#mhero div{position:absolute;left:0;right:0;bottom:0;padding:90px var(--pp) 16px;background:linear-gradient(#0000,#000c);text-align:left}#mhero small{display:block;font-size:13px;color:#cdd6e6}#mhero b{display:block;font-size:28px;line-height:1.1;margin:2px 0 3px}#mhero span{font-size:14px;color:#cdd6e6}
+
 .stat{color:var(--mute);font-size:15px;line-height:1.3}#mine header{align-items:flex-start}#mine .add{margin-top:2px}
 .chap{margin-top:34px}.chap header{display:block!important;min-height:0!important;padding:0!important;margin-bottom:14px}.chap h3{font-size:24px;line-height:1.15;font-weight:700}.chap header p{color:var(--mute);font-size:14px;margin-top:2px}
 .jr{display:flex;gap:10px;margin-bottom:18px;align-items:flex-start}.jr em{position:absolute;right:7px;top:7px;font-style:normal;font-size:12px;line-height:20px;padding:0 9px;border-radius:99px;background:rgba(4,6,11,.72);color:#fff}.jr button{position:relative;padding:0;border:0;background:none;text-align:left;min-width:0}.jr img{display:block;width:100%;object-fit:cover;background:#0b111d;border-radius:4px;margin-bottom:8px}.jr b{display:block;font-size:15px;font-weight:500;line-height:1.25}.jr small{display:block;font-size:13px;color:var(--mute);line-height:1.35}
@@ -200,6 +200,7 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:7px 14px;margin:14px 0;font-s
 #card.has:not(.mini)>.x{top:22px;right:22px;width:40px;height:40px;border-radius:50%;background:rgba(4,6,11,.72);color:#fff}
 @media(max-width:760px){#card.has:not(.mini)>.x{top:27px;right:23px}}
 #vn{display:inline-block;background:rgba(4,6,11,.72);color:#fff;border-radius:99px;padding:3px 11px}#vn:empty{display:none}
+#mgrid .chap:first-child{margin-top:24px}.jr.one{width:calc(50% - 5px)}#mdemo{margin-top:30px}
 </style>
 </head>
 <body>
@@ -241,10 +242,9 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:7px 14px;margin:14px 0;font-s
 <section id="mine" class="page" aria-label="Photos"><button class="x" data-close aria-label="Close">×</button>
 <header><div><h2>Photos</h2><div class="stat" id="mstat"></div></div><button class="btn main add" id="addbtn"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add</button></header>
 <div class="seg" id="pseg" role="group" aria-label="View"><button data-p="p" aria-pressed="true">Album</button><button data-p="c" aria-pressed="false">Collection</button></div>
-<div id="pvp"><div id="mfull"><button id="mhero" aria-label="Open the latest photo"><img alt=""><div><small>Latest photo</small><b></b><span></span></div></button>
-<div class="note" id="mdemo"><p></p><button class="btn wide" id="mdrop">Remove the samples</button></div>
-<button class="btn wide" id="tourbtn"><svg viewBox="0 0 24 24"><path d="M7 5l12 7-12 7z"/></svg>Fly through your photos</button>
-<div id="mgrid"></div></div>
+<div id="pvp"><div id="mfull"><button class="btn wide" id="tourbtn"><svg viewBox="0 0 24 24"><path d="M7 5l12 7-12 7z"/></svg>Fly through your photos</button>
+<div id="mgrid"></div>
+<div class="note" id="mdemo"><p></p><button class="btn wide" id="mdrop">Remove the samples</button></div></div>
 <div class="empty" id="mempty"><svg viewBox="0 0 160 100"><ellipse cx="80" cy="50" rx="62" ry="19" transform="rotate(-18 80 50)"/><ellipse cx="80" cy="50" rx="36" ry="10" transform="rotate(-18 80 50)"/><circle cx="80" cy="50" r="5"/><rect x="38" y="16" width="84" height="68" rx="6"/></svg>
 <h3>Your universe starts with one photo</h3><p>Add pictures from your telescope. Seestar files are recognised by their name, others you assign with one tap. They stay on this device.</p><button class="btn main wide" id="addbtn2">Add photos</button><button class="btn wide" id="demobtn2">Look around with sample photos</button></div></div>
 <div id="pvc" hidden><h3 class="sec">Milestones <em id="mdone"></em></h3><div id="mbadges"></div><h3 class="sec">Messier album <em><b id="mcount"></b> of 110</em></h3><div class="bar"><i id="mbar"></i></div><p class="sub">Tap an empty field to see when you can photograph it.</p><div id="malbum"></div></div></section>
@@ -257,7 +257,7 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:7px 14px;margin:14px 0;font-s
 <h3 class="sec">Show</h3><div class="box" id="filters"></div>
 <h3 class="sec">Your photos</h3><div class="box"><p class="sub" id="datasub"></p><p class="sub">They exist only on this device. A backup keeps them safe.</p><div class="row2"><button class="btn" id="expbtn">Create backup</button><button class="btn" id="impbtn">Restore</button></div><button class="btn wide" id="demobtn"></button><button class="btn wide danger" id="wipebtn">Delete all photos</button></div>
 <div id="instsec"><h3 class="sec">Install</h3><div class="box"><button class="btn wide main" id="instbtn" hidden>Install Kosmolog</button><p class="sub" id="insthint">iPhone: in Safari tap Share, then Add to Home Screen. Android: open the browser menu and tap Install app.</p></div></div>
-<h3 class="sec">About</h3><div class="box"><p class="brand"><img src="logo-s.png?v=55" alt="" width="34" height="34">Kosmolog</p><button class="btn wide" id="introbtn">Watch the introduction again</button><p class="sub">Kosmolog is a project of the astronomy club AstroRaef. Object data: Messier and Caldwell lists (Wikipedia), OpenNGC, Stellarium. Stars and constellations: d3-celestial. Sky images: Digitized Sky Survey (DSS2), STScI/NASA, coloured by CDS Strasbourg, for non-commercial use. Place search: © OpenStreetMap contributors. Some distances are rounded; Sun and Moon use approximate formulas.</p><p class="sub">Version 5.10, 25 December 2026</p></div></section>
+<h3 class="sec">About</h3><div class="box"><p class="brand"><img src="logo-s.png?v=55" alt="" width="34" height="34">Kosmolog</p><button class="btn wide" id="introbtn">Watch the introduction again</button><p class="sub">Kosmolog is a project of the astronomy club AstroRaef. Object data: Messier and Caldwell lists (Wikipedia), OpenNGC, Stellarium. Stars and constellations: d3-celestial. Sky images: Digitized Sky Survey (DSS2), STScI/NASA, coloured by CDS Strasbourg, for non-commercial use. Place search: © OpenStreetMap contributors. Some distances are rounded; Sun and Moon use approximate formulas.</p><p class="sub">Version 5.11, 25 December 2026</p></div></section>
 
 <aside id="obs" aria-label="Plan"><button class="x" id="obsx" aria-label="Close">×</button><h2 id="obn"></h2><p id="obi"></p><div id="obf"></div><div class="obl"><p class="sub" id="obfs"></p><p class="sub" id="obsrc" hidden>Image: DSS2 / CDS</p></div><div class="ogrid" id="obg"></div><svg id="obc" viewBox="0 0 320 118" role="img" aria-label="Height above the horizon tonight"></svg><p class="sub">Height above the horizon tonight. The pale line is the Moon.</p><div class="row2"><button class="btn main" id="obsky">Show in the sky</button><button class="btn" id="obmap">Show on the map</button></div></aside>
 
@@ -1572,16 +1572,16 @@ const mineSet=()=>{const own=USER.filter(r=>!r.demo);return own.length?own:USER}
 const ASP=new Map();
 const albumIds=()=>[...new Set(USER.map(r=>r.obj))].map(id=>{const o=OBJ.find(x=>x.id===id);return {id,o,g:!o?0:o.t==='G'?2:1,d:o?o.d:[...BODYN].indexOf(id)}}).sort((a,b)=>a.g-b.g||a.d-b.d);
 const CHAP=[['Solar System','Close to home'],['Milky Way','Nebulae and star clusters in our own galaxy'],['Beyond','Other galaxies, each with billions of stars']];
-function albumRows(L){const R=[];let i=0,k=0;while(i<L.length){const wide=(k%3===0&&L.length!==2)||i===L.length-1;R.push(L.slice(i,i+(wide?1:2)));i+=wide?1:2;k++}return R}
+// No photo stands above the others: always side by side, three in the last row if one would be left over
+function albumRows(L){const R=[];let i=0;while(i<L.length){const n=L.length-i===3?3:2;R.push(L.slice(i,i+n));i+=n}return R}
 let albV=0;
-async function renderAlbum(){const v=++albV,A=albumIds(),pick=id=>{const L=IMG[id].list;return L.length>1&&L[0].key===USER[0].key?L[1]:L[0]}; // the cover shows the newest photo, its tile the next one
+async function renderAlbum(){const v=++albV,A=albumIds(),pick=id=>IMG[id].list[0];
   await Promise.all(A.map(({id})=>{const r=pick(id);if(ASP.has(r.key))return;return new Promise(ok=>{const im=new Image();im.onload=()=>{ASP.set(r.key,im.naturalWidth/im.naturalHeight);ok()};im.onerror=()=>ok();im.src=r.thumb})}));if(v!==albV)return;
-  const tile=(x,one)=>{const L=IMG[x.id].list,r=pick(x.id),a=Math.max(one?.8:.6,Math.min(2.2,ASP.get(r.key)||1));return `<button data-key="${esc(r.key)}" style="flex:${one?1:a.toFixed(3)} 1 0"><img src="${r.src}" alt="" loading="lazy" decoding="async" style="aspect-ratio:${a.toFixed(3)}">${L.length>1?`<em>${L.length} photos</em>`:''}<b>${esc(objName(x.id))}</b><small>${x.o?fmt(x.o.d):'&nbsp;'}</small></button>`};
-  const cov=USER[0].obj,g0=A[0].g; // the cover is not repeated right below itself
-  $('mgrid').innerHTML=CHAP.map(([n,t],g)=>{let L=A.filter(x=>x.g===g);if(g===g0&&L[0].id===cov){if(L.length===1&&IMG[cov].list.length===1)L=[];else L.push(L.shift())}return L.length?`<section class="chap"><header><h3>${n}</h3><p>${t}</p></header>${albumRows(L).map(r=>`<div class="jr">${r.map(x=>tile(x,r.length===1)).join('')}</div>`).join('')}</section>`:''}).join('')}
+  const tile=(x,one)=>{const L=IMG[x.id].list,r=pick(x.id),a=Math.max(.6,Math.min(2.2,ASP.get(r.key)||1));return `<button data-key="${esc(r.key)}" style="flex:${one?1:a.toFixed(3)} 1 0"><img src="${r.src}" alt="" loading="lazy" decoding="async" style="aspect-ratio:${a.toFixed(3)}">${L.length>1?`<em>${L.length} photos</em>`:''}<b>${esc(objName(x.id))}</b><small>${x.o?fmt(x.o.d):'&nbsp;'}</small></button>`};
+  $('mgrid').innerHTML=CHAP.map(([n,t],g)=>{const L=A.filter(x=>x.g===g);return L.length?`<section class="chap"><header><h3>${n}</h3><p>${t}</p></header>${albumRows(L).map(r=>`<div class="jr${r.length===1?' one':''}">${r.map(x=>tile(x,r.length===1)).join('')}</div>`).join('')}</section>`:''}).join('')}
 function renderPhotos(){const n=USER.length,own=mineSet(),only=n>0&&own[0].demo;$('mempty').hidden=!!n;$('mfull').hidden=!n;$('pseg').hidden=!n;$('addbtn').hidden=!n;$('mstat').textContent='';if(!n)pageSeg('p');
-  if(n){const h=USER[0],no=new Set(own.map(r=>r.obj)).size;$('mhero').querySelector('img').src=h.url;$('mhero').querySelector('b').textContent=objName(h.obj);$('mhero').querySelector('span').textContent=fmtWhen(h.when);$('mhero').onclick=()=>viewer(h.key);
-    $('mstat').textContent=`${plural(own.length,'photo')} of ${plural(no,'object')}`+(own.length<n?`, plus ${plural(n-own.length,'sample')}`:'');
+  if(n){const no=new Set(own.map(r=>r.obj)).size;
+    $('mstat').textContent=`${plural(own.length,only?'sample photo':'photo')} of ${plural(no,'object')}`+(own.length<n?`, plus ${plural(n-own.length,'sample')}`:'');
     $('mdemo').hidden=own.length===n&&!only;$('mdemo').querySelector('p').textContent=only?'These are sample photos by the astronomy club AstroRaef. Add your own and make this map yours.':'The sample photos by AstroRaef are still mixed in with yours.';renderAlbum()}
   $('datasub').textContent=n?plural(n,'photo')+' stored on this device.':'No photos stored yet.';$('demobtn').textContent=USER.some(r=>r.demo)?'Remove the sample photos':'Load sample photos';renderColl()}
 $('mgrid').addEventListener('click',e=>{const b=e.target.closest('[data-key]');if(b)viewer(b.dataset.key)});
