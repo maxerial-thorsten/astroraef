@@ -226,7 +226,7 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:7px 14px;margin:14px 0;font-s
 </head>
 <body>
 <div id="scene" aria-label="3D map of the universe"></div>
-<div id="boot" aria-hidden="true"><canvas></canvas><canvas></canvas><canvas></canvas><canvas></canvas><img id="bmw" alt=""><img id="bsol" alt=""><img id="bearth" alt=""><i id="bdot"></i><p id="bname">Kosmolog</p></div>
+<div id="boot" aria-hidden="true"><canvas></canvas><canvas></canvas><canvas></canvas><canvas></canvas><canvas id="bmw"></canvas><canvas id="bsol"></canvas><canvas id="bearth"></canvas><i id="bdot"></i><p id="bname">Kosmolog</p></div>
 <script>// Opening film: Earth, Solar System, stars, Milky Way. Prepared pictures that the browser only moves and fades,
 // so it stays smooth while the app loads behind it. Every picture shrinks around the same point: home.
 (function(){var go=false;try{go=localStorage.getItem('kosmolog-seen')==='1'&&!sessionStorage.getItem('kosmolog-still');sessionStorage.removeItem('kosmolog-still')}catch(e){}
@@ -235,8 +235,9 @@ var B=document.getElementById('boot'),q=function(i){return document.getElementBy
 var vf=Math.max(1,.9/(W/H)),F=(H/vf)/(705/1.54007),ES=Math.min(W*.98,H*.72),SW=950,k0=ES*690*2/1800/(12*1.3*2*SW/1900),ZT=Math.log(k0/.012),fx=W/2-111.81*F,fy=H/2;
 var ss=function(a,b,x){x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)};
 var im=[[q('bearth'),'boot/earth.webp',ES],[q('bsol'),'boot/solar.webp',SW],[q('bmw'),'boot/milkyway.webp',440]];
-var load=im.map(function(a){a[0].style.width=a[2]+'px';a[0].src=a[1];return a[0].decode().catch(function(){})});
-var pr=Math.min(2,devicePixelRatio||1),cv=B.querySelectorAll('canvas'),sd=7,rn=function(){return (sd=sd*16807%2147483647)/2147483647};
+// Canvases, not image tags: they are handed to the graphics chip once. An image would be unpacked and drawn anew at every size
+var load=im.map(function(a){return new Promise(function(ok){var i=new Image(),c=a[0];i.onload=function(){c.width=i.naturalWidth;c.height=i.naturalHeight;c.style.width=a[2]+'px';c.style.height=a[2]*i.naturalHeight/i.naturalWidth+'px';c.getContext('2d').drawImage(i,0,0);ok()};i.onerror=ok;i.src=a[1]})});
+var pr=Math.min(2,devicePixelRatio||1),cv=[].slice.call(B.querySelectorAll('canvas:not([id])')),sd=7,rn=function(){return (sd=sd*16807%2147483647)/2147483647};
 cv.forEach(function(c,i){var m=i?1.25:1,w=W*m,h=H*m;c.width=w*pr;c.height=h*pr;c.style.width=w+'px';c.style.height=h+'px';var x=c.getContext('2d');x.scale(pr,pr);for(var n=i?90:130;n--;){var r=i?.5+rn()*rn()*1.1:.35+rn()*.5;x.globalAlpha=i?.35+rn()*.6:.2+rn()*.4;x.fillStyle=rn()<.12?'#ffe2bd':rn()<.2?'#bcd8ff':'#fff';x.beginPath();x.arc(rn()*w,rn()*h,r,0,7);x.fill()}});
 cv[0].style.opacity=1;var tf=function(ax,ay,s,ox,oy){return 'translate('+(ax-ox*s).toFixed(2)+'px,'+(ay-oy*s).toFixed(2)+'px) scale('+s.toFixed(5)+')'};
 var at=function(t){ // everything at time t (0..1)
@@ -251,9 +252,11 @@ var at=function(t){ // everything at time t (0..1)
 var el={bearth:q('bearth'),bsol:q('bsol'),bmw:q('bmw'),bdot:q('bdot'),bname:q('bname'),s1:cv[1],s2:cv[2],s3:cv[3]};
 K.at=function(t){var o=at(t);for(var n in o){el[n].style.transform=o[n][0];el[n].style.opacity=o[n][1]}};
 el.bearth.style.transform=at(0).bearth[0];load[0].then(function(){el.bearth.animate([{opacity:0},{opacity:1}],{duration:450,easing:'ease-out'});el.bearth.style.opacity=1});
-K.go=function(){if(started||over||K.hold)return;started=true;Promise.all(load).then(function(){if(over)return;var N=90,fr={},n,i,o;for(i=0;i<=N;i++){o=at(i/N);for(n in o)(fr[n]=fr[n]||[]).push({transform:o[n][0],opacity:o[n][1]})}
- for(n in fr)run.push(el[n].animate(fr[n],{duration:DUR,fill:'forwards',easing:'linear'}));run[0].onfinish=function(){K.end(false)};setTimeout(function(){if(K.show)K.show()},DUR-500)})};
-K.end=function(skip){if(over)return;over=true;K.on=false;if(K.show)K.show();var d=skip?260:700;setTimeout(function(){if(K.done)K.done(skip);else document.body.classList.remove('boot')},skip?60:40);B.style.display='block';B.style.pointerEvents='none';B.animate([{opacity:1},{opacity:0}],{duration:d,fill:'forwards',easing:'ease-in-out'}).onfinish=function(){B.remove()}};
+K.go=function(){if(started||over||K.hold)return;started=true;Promise.all(load).then(function(){if(over)return;K.at(0);for(var z in el)if(z!=='bearth')el[z].style.opacity=.004;setTimeout(play,250)});
+ // everything is on the graphics chip before the first movement
+ function play(){if(over)return;var N=90,fr={},n,i,o;for(i=0;i<=N;i++){o=at(i/N);for(n in o)(fr[n]=fr[n]||[]).push({transform:o[n][0],opacity:o[n][1]})}
+ for(n in fr)fr[n].forEach(function(f){f.opacity=Math.max(f.opacity,.004)});for(n in fr)run.push(el[n].animate(fr[n],{duration:DUR,fill:'forwards',easing:'linear'}));run[0].onfinish=function(){if(over)return;if(K.show)K.show();setTimeout(function(){K.end(false)},1500)}}};
+K.end=function(skip){if(over)return;over=true;K.on=false;if(K.show)K.show();for(var z in el)if(!skip&&z!=='bmw'&&z!=='bdot'&&z!=='bname')el[z].style.display='none';var d=skip?260:700;setTimeout(function(){if(K.done)K.done(skip);else document.body.classList.remove('boot')},skip?60:40);B.style.display='block';B.style.pointerEvents='none';B.animate([{opacity:1},{opacity:0}],{duration:d,fill:'forwards',easing:'ease-in-out'}).onfinish=function(){B.remove()}};
 ['pointerdown','keydown','wheel'].forEach(function(v){addEventListener(v,function(e){if(!over){e.stopPropagation();K.end(true)}},{capture:true})});
 setTimeout(function(){if(!K.hold)K.end(true)},12000)})();
 </script>
@@ -309,7 +312,7 @@ setTimeout(function(){if(!K.hold)K.end(true)},12000)})();
 <h3 class="sec">Show</h3><div class="box" id="filters"></div>
 <h3 class="sec">Your photos</h3><div class="box"><p class="sub" id="datasub"></p><p class="sub">They exist only on this device. A backup keeps them safe.</p><div class="row2"><button class="btn" id="expbtn">Create backup</button><button class="btn" id="impbtn">Restore</button></div><button class="btn wide" id="demobtn"></button><button class="btn wide danger" id="wipebtn">Delete all photos</button></div>
 <div id="instsec"><h3 class="sec">Install</h3><div class="box"><button class="btn wide main" id="instbtn" hidden>Install Kosmolog</button><p class="sub" id="insthint">iPhone: in Safari tap Share, then Add to Home Screen. Android: open the browser menu and tap Install app.</p></div></div>
-<h3 class="sec">About</h3><div class="box"><p class="brand"><img src="logo-s.png?v=55" alt="" width="34" height="34">Kosmolog</p><button class="btn wide" id="introbtn">Watch the introduction again</button><p class="sub">Kosmolog is a project of the astronomy club AstroRaef. Object data: Messier and Caldwell lists (Wikipedia), OpenNGC, Stellarium. Stars and constellations: d3-celestial. Earth: NASA Blue Marble. Sky images: Digitized Sky Survey (DSS2), STScI/NASA, coloured by CDS Strasbourg, for non-commercial use. Place search: © OpenStreetMap contributors. Some distances are rounded; Sun and Moon use approximate formulas.</p><p class="sub">Version 5.17, 25 December 2026</p></div></section>
+<h3 class="sec">About</h3><div class="box"><p class="brand"><img src="logo-s.png?v=55" alt="" width="34" height="34">Kosmolog</p><button class="btn wide" id="introbtn">Watch the introduction again</button><p class="sub">Kosmolog is a project of the astronomy club AstroRaef. Object data: Messier and Caldwell lists (Wikipedia), OpenNGC, Stellarium. Stars and constellations: d3-celestial. Earth: NASA Blue Marble. Sky images: Digitized Sky Survey (DSS2), STScI/NASA, coloured by CDS Strasbourg, for non-commercial use. Place search: © OpenStreetMap contributors. Some distances are rounded; Sun and Moon use approximate formulas.</p><p class="sub">Version 5.18, 25 December 2026</p></div></section>
 
 <aside id="obs" aria-label="Plan"><button class="x" id="obsx" aria-label="Close">×</button><h2 id="obn"></h2><p id="obi"></p><div id="obf"></div><div class="obl"><p class="sub" id="obfs"></p><p class="sub" id="obsrc" hidden>Image: DSS2 / CDS</p></div><div class="ogrid" id="obg"></div><svg id="obc" viewBox="0 0 320 118" role="img" aria-label="Height above the horizon tonight"></svg><p class="sub">Height above the horizon tonight. The pale line is the Moon.</p><div class="row2"><button class="btn main" id="obsky">Show in the sky</button><button class="btn" id="obmap">Show on the map</button></div></aside>
 
@@ -1340,7 +1343,8 @@ const boot=window.KBOOT&&KBOOT.on?{ready:false,warm:0,show:false,on:true}:null;
 function bootDone(skip){if(!boot||!boot.on)return;boot.on=false;boot.show=true;
   PINS.filter(p=>p.on).sort((a,b)=>a.x-b.x).forEach((p,i)=>p.el.style.transitionDelay=(skip?0:.1+i*.2)+'s');const c=document.body.classList;c.remove('boot');c.add('booted');setTimeout(()=>{c.remove('booted');PINS.forEach(p=>p.el.style.transitionDelay='')},2600);scaleUse(4500)}
 if(boot){KBOOT.show=()=>{boot.show=true};KBOOT.done=bootDone;setTimeout(()=>{boot.ready=true},1800)}
-function loop(t){requestAnimationFrame(loop);if(boot&&!boot.show){if(boot.warm>3)return;if(!boot.ready&&boot.warm>1)return;if(++boot.warm>3)KBOOT.go()}const m=document.body.dataset.mode;if(mobile()&&m!=='map'||document.body.classList.contains('covered'))return; // map is hidden: save battery
+function loop(t){requestAnimationFrame(loop);if(boot&&!boot.show){if(boot.warm>3)return;if(!boot.ready&&boot.warm>1)return;if(++boot.warm>3)KBOOT.go()}else if(boot&&boot.on&&++boot.warm>12)KBOOT.end(false); // the film stands still until the map runs behind it
+  const m=document.body.dataset.mode;if(mobile()&&m!=='map'||document.body.classList.contains('covered'))return; // map is hidden: save battery
   if(fly){const k=Math.min(1,(t-fly.t0)/fly.dur),e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;
     ctl.target.lerpVectors(fly.a,fly.b,e);const ea=1-Math.pow(1-k,3);cam.position.lerpVectors(fly.ca,fly.cb,intro?e:ea);if(k>=1)fly=null}
   solar(t);blackhole(t);if(ti<0)pulse(t);else PULSE.visible=false;sprites(t);if(BULGE)BULGE.material.opacity=1-bhOp;const dd=cam.position.distanceTo(ctl.target);sphOp(dd);sun.material.opacity=1-solOp*.8;const fk=Math.min(1,Math.max(.35,(dd-6)/45));DISK.forEach(m=>m.material.opacity=m.userData.op*fk*(1-.9*solOp)*(1-.75*bhOp));

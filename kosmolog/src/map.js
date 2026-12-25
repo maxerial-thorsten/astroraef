@@ -227,7 +227,8 @@ const boot=window.KBOOT&&KBOOT.on?{ready:false,warm:0,show:false,on:true}:null;
 function bootDone(skip){if(!boot||!boot.on)return;boot.on=false;boot.show=true;
   PINS.filter(p=>p.on).sort((a,b)=>a.x-b.x).forEach((p,i)=>p.el.style.transitionDelay=(skip?0:.1+i*.2)+'s');const c=document.body.classList;c.remove('boot');c.add('booted');setTimeout(()=>{c.remove('booted');PINS.forEach(p=>p.el.style.transitionDelay='')},2600);scaleUse(4500)}
 if(boot){KBOOT.show=()=>{boot.show=true};KBOOT.done=bootDone;setTimeout(()=>{boot.ready=true},1800)}
-function loop(t){requestAnimationFrame(loop);if(boot&&!boot.show){if(boot.warm>3)return;if(!boot.ready&&boot.warm>1)return;if(++boot.warm>3)KBOOT.go()}const m=document.body.dataset.mode;if(mobile()&&m!=='map'||document.body.classList.contains('covered'))return; // map is hidden: save battery
+function loop(t){requestAnimationFrame(loop);if(boot&&!boot.show){if(boot.warm>3)return;if(!boot.ready&&boot.warm>1)return;if(++boot.warm>3)KBOOT.go()}else if(boot&&boot.on&&++boot.warm>12)KBOOT.end(false); // the film stands still until the map runs behind it
+  const m=document.body.dataset.mode;if(mobile()&&m!=='map'||document.body.classList.contains('covered'))return; // map is hidden: save battery
   if(fly){const k=Math.min(1,(t-fly.t0)/fly.dur),e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;
     ctl.target.lerpVectors(fly.a,fly.b,e);const ea=1-Math.pow(1-k,3);cam.position.lerpVectors(fly.ca,fly.cb,intro?e:ea);if(k>=1)fly=null}
   solar(t);blackhole(t);if(ti<0)pulse(t);else PULSE.visible=false;sprites(t);if(BULGE)BULGE.material.opacity=1-bhOp;const dd=cam.position.distanceTo(ctl.target);sphOp(dd);sun.material.opacity=1-solOp*.8;const fk=Math.min(1,Math.max(.35,(dd-6)/45));DISK.forEach(m=>m.material.opacity=m.userData.op*fk*(1-.9*solOp)*(1-.75*bhOp));
