@@ -6,7 +6,7 @@ info={l.lstrip('~').split('|')[0]:l.split('|') for l in s.split('const INFO=`')[
 TIER={'a':1.9,'b':4.3,'c':6.0} # width in degrees, see TIERS in src/sky.js
 out=[]
 for p in raw:
-    h,m,x=map(float,p[4].split());ra=(h+m/60+x/3600)*15;q=p[5].strip();g=-1 if q[0] in '-−–' else 1;d,m,x=map(float,re.sub('[+−–-]','',q).split());dec=g*(d+m/60+x/3600)
+    h,m,x=(list(map(float,p[4].split()))+[0,0])[:3];ra=(h+m/60+x/3600)*15;q=p[5].strip();g=-1 if q[0] in '-−–' else 1;d,m,x=(list(map(float,re.sub('[+−–-]','',q).split()))+[0,0])[:3];dec=g*(d+m/60+x/3600)
     i=info.get(p[0]);sz=float(i[3]) if i and i[3] else 0
     out.append({'f':re.sub('[^a-z0-9]+','-',p[0].lower()),'ra':round(ra,4),'dec':round(dec,4),**{k:round(min(30,max(w,sz/60*1.15)),3) for k,w in TIER.items()}})
 assert len({o['f'] for o in out})==len(out)
