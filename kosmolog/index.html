@@ -215,10 +215,17 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:7px 14px;margin:14px 0;font-s
 .cel>img{width:104px;height:104px;margin:0 auto 12px}.cel>p{margin-bottom:14px}
 #cbadge .badge{display:flex;align-items:center;gap:9px;padding:9px 11px}#cbadge .badge svg{width:22px;height:22px;margin:0;flex:none}#cbadge .badge b{font-size:14px}#cbadge .badge small{display:none}#cbadge>:last-child:nth-child(odd){grid-column:1/-1}
 .lb.bhl{background:radial-gradient(closest-side,rgba(4,6,11,.8),rgba(4,6,11,.55) 60%,transparent);padding:6px 14px}
+
+/* Opening */
+#boot{position:fixed;inset:0;z-index:30;display:none;pointer-events:none}.boot #boot{display:block}
+#bdot{position:absolute;left:0;top:0;--r:1}#bdot::before{content:"";position:absolute;width:14px;height:14px;margin:-7px;border-radius:50%;background:#6db9ff;transform:scale(var(--r));box-shadow:0 0 14px 2px #4aa3ff88}
+#bname{position:absolute;left:0;right:0;top:17%;text-align:center;font-size:clamp(38px,11vw,60px);font-weight:700;letter-spacing:-.02em;color:#fff;opacity:0;text-shadow:0 0 18px #000}
+.nav,.lb,.pin,.bpin{transition:opacity .8s}.booted .top,.booted .scale{transition:opacity .8s}.boot .top,.boot .scale,.boot .nav,.boot .lb,.boot .pin,.boot .bpin{opacity:0!important}
 </style>
 </head>
 <body>
 <div id="scene" aria-label="3D map of the universe"></div>
+<div id="boot" aria-hidden="true"><i id="bdot"></i><p id="bname">Kosmolog</p></div>
 <div id="labels" aria-hidden="true"></div>
 
 <div class="top"><div class="where"><h1 id="wt">Milky Way</h1><p id="ws">100,000 light-years across</p></div>
@@ -271,7 +278,7 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:7px 14px;margin:14px 0;font-s
 <h3 class="sec">Show</h3><div class="box" id="filters"></div>
 <h3 class="sec">Your photos</h3><div class="box"><p class="sub" id="datasub"></p><p class="sub">They exist only on this device. A backup keeps them safe.</p><div class="row2"><button class="btn" id="expbtn">Create backup</button><button class="btn" id="impbtn">Restore</button></div><button class="btn wide" id="demobtn"></button><button class="btn wide danger" id="wipebtn">Delete all photos</button></div>
 <div id="instsec"><h3 class="sec">Install</h3><div class="box"><button class="btn wide main" id="instbtn" hidden>Install Kosmolog</button><p class="sub" id="insthint">iPhone: in Safari tap Share, then Add to Home Screen. Android: open the browser menu and tap Install app.</p></div></div>
-<h3 class="sec">About</h3><div class="box"><p class="brand"><img src="logo-s.png?v=55" alt="" width="34" height="34">Kosmolog</p><button class="btn wide" id="introbtn">Watch the introduction again</button><p class="sub">Kosmolog is a project of the astronomy club AstroRaef. Object data: Messier and Caldwell lists (Wikipedia), OpenNGC, Stellarium. Stars and constellations: d3-celestial. Sky images: Digitized Sky Survey (DSS2), STScI/NASA, coloured by CDS Strasbourg, for non-commercial use. Place search: © OpenStreetMap contributors. Some distances are rounded; Sun and Moon use approximate formulas.</p><p class="sub">Version 5.15, 25 December 2026</p></div></section>
+<h3 class="sec">About</h3><div class="box"><p class="brand"><img src="logo-s.png?v=55" alt="" width="34" height="34">Kosmolog</p><button class="btn wide" id="introbtn">Watch the introduction again</button><p class="sub">Kosmolog is a project of the astronomy club AstroRaef. Object data: Messier and Caldwell lists (Wikipedia), OpenNGC, Stellarium. Stars and constellations: d3-celestial. Sky images: Digitized Sky Survey (DSS2), STScI/NASA, coloured by CDS Strasbourg, for non-commercial use. Place search: © OpenStreetMap contributors. Some distances are rounded; Sun and Moon use approximate formulas.</p><p class="sub">Version 5.16, 25 December 2026</p></div></section>
 
 <aside id="obs" aria-label="Plan"><button class="x" id="obsx" aria-label="Close">×</button><h2 id="obn"></h2><p id="obi"></p><div id="obf"></div><div class="obl"><p class="sub" id="obfs"></p><p class="sub" id="obsrc" hidden>Image: DSS2 / CDS</p></div><div class="ogrid" id="obg"></div><svg id="obc" viewBox="0 0 320 118" role="img" aria-label="Height above the horizon tonight"></svg><p class="sub">Height above the horizon tonight. The pale line is the Moon.</p><div class="row2"><button class="btn main" id="obsky">Show in the sky</button><button class="btn" id="obmap">Show on the map</button></div></aside>
 
@@ -1198,7 +1205,7 @@ async function skyFly(o){goTo(o.pos,o.t==='G'?170:o.gcd>R0?25:2);let im;try{im=a
   if(sel!==o||solo||ti>=0||IMG[o.id]||!cardOpen())return;skyDrop();skySp=mkSprite(o,im,true);skySp.userData.sky=true;soloFly(o)}
 const TANF=()=>Math.tan(cam.fov*Math.PI/360),sprQ=s=>Math.max(s.scale.x,s.scale.y)/(2*cam.position.distanceTo(s.position)*TANF());
 let sprT=0;function sprites(now){const sk=1-Math.exp(-Math.min(200,now-sprT)/130);sprT=now;let f=null;
-  if(solo)f=solo;else if(showPics){if(sel&&IMG[sel.id])f=sel.id;else{let bd=.45;SPR.forEach(s=>{if(s.userData.sky||sprQ(s)<.25)return;tv.copy(s.position).project(cam);if(tv.z>1)return;const e=Math.hypot(tv.x,tv.y);if(e<bd){bd=e;f=s.userData.id}})}}
+  if(solo)f=solo;else if(showPics&&!boot){if(sel&&IMG[sel.id])f=sel.id;else{let bd=.45;SPR.forEach(s=>{if(s.userData.sky||sprQ(s)<.25)return;tv.copy(s.position).project(cam);if(tv.z>1)return;const e=Math.hypot(tv.x,tv.y);if(e<bd){bd=e;f=s.userData.id}})}}
   if(f!==focusId){focusId=f;paint()}
   SPR.forEach(s=>{const me=s.userData.id===f,q=me?sprQ(s):0,t=me?(solo?1:Math.min(1,Math.max(0,(q-.24)/.22))*(1-solOp)):0;s.userData.op+=(t-s.userData.op)*sk;s.layers.set(solo&&me?1:0);s.material.opacity=s.userData.op;s.visible=s.userData.op>.01});if(skySp&&solo!==skySp.userData.id&&skySp.userData.op<.01)skyDrop()}
 
@@ -1290,7 +1297,19 @@ renderer.domElement.addEventListener('pointerup',e=>{if(solo||intro||ti>=0||!dow
 function size(){renderer.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();offs()}
 ctl.addEventListener('start',()=>{fly=null;document.body.classList.add('touching')});ctl.addEventListener('end',()=>document.body.classList.remove('touching'));
 let last=0;
-function loop(t){requestAnimationFrame(loop);const m=document.body.dataset.mode;if(mobile()&&m!=='map'||document.body.classList.contains('covered'))return; // map is hidden: save battery
+// Opening: it begins at home, a blue dot, and pulls out until the Milky Way and your photos are there. A tap skips it
+let boot=null;const HOME=()=>PLW[2].lengthSq()?PLW[2]:sunP;
+function bootStart(){boot={t:0,last:0,ready:false};document.body.classList.add('boot');setTimeout(()=>{if(boot)boot.ready=true},1500);setTimeout(()=>{if(boot)bootEnd(true)},9000)}
+function bootStep(t){const b=boot,D=105*vfit(),S=.32,ss=x=>{x=Math.min(1,Math.max(0,x));return x*x*(3-2*x)};if(b.ready)b.t+=Math.min(48,t-(b.last||t));b.last=t; // slow frames stretch the flight instead of tearing it
+  const k=Math.min(1,b.t/3600),e=k*k*k*(k*(k*6-15)+10),d=S*Math.pow(D/S,e),w=ss(Math.log(d/20)/Math.log(D/20)),a=(1-e)*.28-Math.sin(Math.PI*e)*.45,dir=new THREE.Vector3(Math.sin(a)*.73,.68,Math.cos(a)*.73).normalize();
+  ctl.target.copy(HOME()).lerp(sunP,ss((d-.6)/3)).lerp(new THREE.Vector3(),w);cam.position.copy(ctl.target).addScaledVector(dir,d);cam.updateMatrixWorld();
+  const p=HOME().clone().project(cam),el=$('bdot');el.style.transform=`translate(${((p.x+1)/2*innerWidth).toFixed(1)}px,${((1-p.y)/2*innerHeight).toFixed(1)}px)`;el.style.opacity=1-ss((k-.86)/.14);el.style.setProperty('--r',(1-.5*e).toFixed(2));
+  const n=$('bname');n.style.opacity=ss((k-.42)/.2)*(1-ss((k-.88)/.12));if(k>=1)bootEnd()}
+function bootEnd(skip){if(!boot)return;boot=null;if(skip)VIEWS.mw(500);else VIEWS.mw(1);
+  // the photos light up one after another
+  PINS.filter(p=>p.on).sort((a,b)=>a.x-b.x).forEach((p,i)=>p.el.style.transitionDelay=(skip?0:.15+i*.22)+'s');const c=document.body.classList;c.remove('boot');c.add('booted');setTimeout(()=>{c.remove('booted');PINS.forEach(p=>p.el.style.transitionDelay='')},2600);scaleUse(4500)}
+['pointerdown','keydown','wheel'].forEach(ev=>addEventListener(ev,e=>{if(boot){e.stopPropagation();bootEnd(true)}},{capture:true}));
+function loop(t){requestAnimationFrame(loop);if(boot)bootStep(t);const m=document.body.dataset.mode;if(mobile()&&m!=='map'||document.body.classList.contains('covered'))return; // map is hidden: save battery
   if(fly){const k=Math.min(1,(t-fly.t0)/fly.dur),e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;
     ctl.target.lerpVectors(fly.a,fly.b,e);const ea=1-Math.pow(1-k,3);cam.position.lerpVectors(fly.ca,fly.cb,intro?e:ea);if(k>=1)fly=null}
   solar(t);blackhole(t);if(ti<0)pulse(t);else PULSE.visible=false;sprites(t);if(BULGE)BULGE.material.opacity=1-bhOp;const dd=cam.position.distanceTo(ctl.target);sphOp(dd);sun.material.opacity=1-solOp*.8;const fk=Math.min(1,Math.max(.35,(dd-6)/45));DISK.forEach(m=>m.material.opacity=m.userData.op*fk*(1-.9*solOp)*(1-.75*bhOp));
@@ -1742,12 +1761,12 @@ $('iown').onclick=()=>{introEnd();tab('photos')};$('idemo').onclick=()=>{introEn
 addEventListener('resize',()=>{size();if(pOn)pDraw()});size();document.body.dataset.mode='map';filters();placeText();scopeUI();
 (async()=>{const ok=await DB.open();if(!ok)toast('This browser cannot keep photos permanently (private mode?)',5000);
   $('objs2').innerHTML=[...BODYN].map(n=>`<option value="${n}">`).join('')+OBJ.map(o=>`<option value="${esc(objLabel(o.id))}">`).join('');
-  let seen=false;try{seen=localStorage.getItem('kosmolog-seen')==='1'}catch(e){}if(!seen)intro=true;await loadUser();if(!seen)introStart();
+  let seen=false;try{seen=localStorage.getItem('kosmolog-seen')==='1'}catch(e){}if(!seen)intro=true;await loadUser();if(boot)boot.ready=true;if(!seen)introStart();
   setTimeout(()=>skyStore(),6000);
   if('serviceWorker' in navigator&&location.protocol==='https:'){const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});let rl=false;
-    navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had||rl)return;rl=true;if(performance.now()<8000&&document.body.dataset.mode==='map'&&!LAY.length)location.reload();else toast('A new version is ready. Tap to load it.',12000,()=>location.reload())})}})();
-window.__k=()=>({objCentre,USER,cap,TOUR,OBJ,IMG,LOC,guess,solo,sel,SPR,cam,PICKS,NIGHT,SC,judge,focusId,PINS,BPINS,ti});
-VIEWS.mw(1);if(!intro)scaleUse(4500);requestAnimationFrame(loop);
+    navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had||rl)return;rl=true;if(performance.now()<8000&&document.body.dataset.mode==='map'&&!LAY.length){try{sessionStorage.setItem('kosmolog-still','1')}catch(e){}location.reload()}else toast('A new version is ready. Tap to load it.',12000,()=>location.reload())})}})();
+window.__k=()=>({boot,objCentre,USER,cap,TOUR,OBJ,IMG,LOC,guess,solo,sel,SPR,cam,PICKS,NIGHT,SC,judge,focusId,PINS,BPINS,ti});
+VIEWS.mw(1);{let go=false;try{go=localStorage.getItem('kosmolog-seen')==='1'&&!sessionStorage.getItem('kosmolog-still');sessionStorage.removeItem('kosmolog-still')}catch(e){}if(go&&!matchMedia('(prefers-reduced-motion:reduce)').matches)bootStart();else if(!intro)scaleUse(4500)}requestAnimationFrame(loop);
 
 })();
 </script>

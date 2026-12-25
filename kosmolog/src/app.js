@@ -230,9 +230,9 @@ $('iown').onclick=()=>{introEnd();tab('photos')};$('idemo').onclick=()=>{introEn
 addEventListener('resize',()=>{size();if(pOn)pDraw()});size();document.body.dataset.mode='map';filters();placeText();scopeUI();
 (async()=>{const ok=await DB.open();if(!ok)toast('This browser cannot keep photos permanently (private mode?)',5000);
   $('objs2').innerHTML=[...BODYN].map(n=>`<option value="${n}">`).join('')+OBJ.map(o=>`<option value="${esc(objLabel(o.id))}">`).join('');
-  let seen=false;try{seen=localStorage.getItem('kosmolog-seen')==='1'}catch(e){}if(!seen)intro=true;await loadUser();if(!seen)introStart();
+  let seen=false;try{seen=localStorage.getItem('kosmolog-seen')==='1'}catch(e){}if(!seen)intro=true;await loadUser();if(boot)boot.ready=true;if(!seen)introStart();
   setTimeout(()=>skyStore(),6000);
   if('serviceWorker' in navigator&&location.protocol==='https:'){const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});let rl=false;
-    navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had||rl)return;rl=true;if(performance.now()<8000&&document.body.dataset.mode==='map'&&!LAY.length)location.reload();else toast('A new version is ready. Tap to load it.',12000,()=>location.reload())})}})();
-window.__k=()=>({objCentre,USER,cap,TOUR,OBJ,IMG,LOC,guess,solo,sel,SPR,cam,PICKS,NIGHT,SC,judge,focusId,PINS,BPINS,ti});
-VIEWS.mw(1);if(!intro)scaleUse(4500);requestAnimationFrame(loop);
+    navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had||rl)return;rl=true;if(performance.now()<8000&&document.body.dataset.mode==='map'&&!LAY.length){try{sessionStorage.setItem('kosmolog-still','1')}catch(e){}location.reload()}else toast('A new version is ready. Tap to load it.',12000,()=>location.reload())})}})();
+window.__k=()=>({boot,objCentre,USER,cap,TOUR,OBJ,IMG,LOC,guess,solo,sel,SPR,cam,PICKS,NIGHT,SC,judge,focusId,PINS,BPINS,ti});
+VIEWS.mw(1);{let go=false;try{go=localStorage.getItem('kosmolog-seen')==='1'&&!sessionStorage.getItem('kosmolog-still');sessionStorage.removeItem('kosmolog-still')}catch(e){}if(go&&!matchMedia('(prefers-reduced-motion:reduce)').matches)bootStart();else if(!intro)scaleUse(4500)}requestAnimationFrame(loop);
