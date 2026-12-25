@@ -137,12 +137,13 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:7px 14px;margin:14px 0;font-s
 
 /* Photos */
 .add{flex:none}.seg{display:flex;background:var(--box);border-radius:99px;padding:3px;margin:12px 0 16px}.seg button{flex:1}
-#mhero{position:relative;display:block;width:100%;height:min(240px,36vh);padding:0;border:0;border-radius:20px;overflow:hidden;background:#000}#mhero img{width:100%;height:100%;object-fit:cover;display:block}#mhero div{position:absolute;left:0;right:0;bottom:0;padding:50px 18px 16px;background:linear-gradient(#0000,#000d);text-align:left}#mhero b{display:block;font-size:24px;line-height:1.15}#mhero span{font-size:14px;color:#cdd6e6}
-.stat{margin:4px 0 16px;color:var(--mute);font-size:15px}.stat p:first-child{font-size:20px;line-height:1.3;color:var(--ink);margin-bottom:3px}
-.mgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}.mgrid button{position:relative;padding:0;border:0;border-radius:16px;overflow:hidden;background:#000;aspect-ratio:1}.mgrid img{width:100%;height:100%;object-fit:cover;display:block}.mgrid span{position:absolute;left:0;right:0;bottom:0;padding:30px 12px 10px;background:linear-gradient(#0000,#000c);font-size:14px;font-weight:700;line-height:1.2;text-align:left}.mgrid em{position:absolute;right:8px;top:8px;min-width:24px;padding:1px 7px;border-radius:99px;background:rgba(0,0,0,.7);font-style:normal;font-size:12px}
+#mhero{position:relative;display:block;width:calc(100% + 2*var(--pp));height:min(430px,54vh);margin:0 calc(-1*var(--pp)) 14px;padding:0;border:0;overflow:hidden;background:#000}#mhero img{width:100%;height:100%;object-fit:cover;display:block}#mhero div{position:absolute;left:0;right:0;bottom:0;padding:90px var(--pp) 16px;background:linear-gradient(#0000,#000c);text-align:left}#mhero small{display:block;font-size:13px;color:#cdd6e6}#mhero b{display:block;font-size:28px;line-height:1.1;margin:2px 0 3px}#mhero span{font-size:14px;color:#cdd6e6}
+.stat{color:var(--mute);font-size:15px;line-height:1.3}#mine header{align-items:flex-start}#mine .add{margin-top:2px}
+.chap{margin-top:34px}.chap header{display:block!important;min-height:0!important;padding:0!important;margin-bottom:14px}.chap h3{font-size:24px;line-height:1.15;font-weight:700}.chap header p{color:var(--mute);font-size:14px;margin-top:2px}
+.jr{display:flex;gap:10px;margin-bottom:18px;align-items:flex-start}.jr button{padding:0;border:0;background:none;text-align:left;min-width:0}.jr img{display:block;width:100%;object-fit:cover;background:#0b111d;border-radius:4px;margin-bottom:8px}.jr b{display:block;font-size:15px;font-weight:500;line-height:1.25}.jr small{display:block;font-size:13px;color:var(--mute);line-height:1.35}
 #mempty{text-align:center;padding:24px 4px}#mempty>svg{width:180px;color:#51617e;stroke-width:1.2}#mempty h3{font-size:22px;color:var(--ink);margin:10px 0 8px}#mempty p{margin-bottom:20px}#mempty .btn{margin-top:8px;color:var(--ink)}#mempty .main{color:var(--on)}
 .bar{height:8px;border-radius:9px;background:#1b2437;overflow:hidden;margin-bottom:10px}.bar i{display:block;height:100%;background:var(--acc);border-radius:9px}
-#malbum{display:grid;grid-template-columns:repeat(8,1fr);gap:5px;margin-top:12px}#malbum button{position:relative;aspect-ratio:1;padding:0;border:1px solid #222d44;border-radius:8px;background:#0b111d center/cover;color:#76849c;font-size:12px;font-weight:500}#malbum .has{border-color:transparent;color:#fff}#malbum .has span{position:absolute;left:4px;bottom:1px;font-size:11px;font-weight:700;text-shadow:0 0 3px #000,0 0 3px #000}
+#malbum{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:12px}#malbum button{position:relative;aspect-ratio:1;padding:0;border:1px solid #222d44;border-radius:4px;background:#0b111d center/cover;color:#66748c;font-size:15px;font-weight:500}#malbum .has{border-color:transparent;color:#fff}#malbum .has span{position:absolute;left:4px;bottom:1px;font-size:11px;font-weight:700;text-shadow:0 0 3px #000,0 0 3px #000}
 #mbadges,#cbadge{display:grid;grid-template-columns:1fr 1fr;gap:8px}.badge{background:var(--box);border-radius:14px;padding:12px;color:var(--mute)}.badge svg{width:26px;height:26px;display:block;margin-bottom:8px;color:#4b5a75}.badge b{display:block;font-size:15px;line-height:1.2}.badge small{display:block;font-size:13px;line-height:1.3;margin-top:3px;color:var(--mute)}.badge.done{background:#152340;color:var(--ink)}.badge.done svg{color:#ffd98a}
 
 /* Viewer and dialogs */
@@ -170,6 +171,15 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:7px 14px;margin:14px 0;font-s
   .pbar .pill svg{display:none}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* Album */
+.page{--pp:20px}
+#mbadges{display:flex;overflow-x:auto;scrollbar-width:none;margin:0 calc(-1*var(--pp));padding:0 var(--pp)}#mbadges .badge{flex:0 0 148px}
+.stick{position:sticky;bottom:-22px;margin:14px -22px -22px!important;padding:12px 22px 22px;background:var(--box);border-top:1px solid var(--line)}
+#view.bare .vtop,#view.bare .vbar{opacity:0;pointer-events:none}#view.bare .vtop *,#view.bare .vbar *{pointer-events:none}.vtop,.vbar{transition:opacity .2s}
+#locres:empty{display:none}
+#iend h2{display:flex;align-items:center;gap:14px}#iend h2 img{margin:0!important}#intro.end{background:linear-gradient(#0000 20%,#04060bf5 56%)!important}
+@media(max-width:760px){.page{--pp:16px}}
 </style>
 </head>
 <body>
@@ -195,7 +205,7 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:7px 14px;margin:14px 0;font-s
 <section id="tonight" class="page" aria-label="Tonight"><button class="x" data-close aria-label="Close">×</button>
 <header><h2>Tonight</h2><p id="tdate"></p></header>
 <div class="pills"><button class="pill" id="tplace"><svg viewBox="0 0 24 24"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg><span class="place"></span></button><button class="pill" id="tscope"><svg viewBox="0 0 24 24"><path d="M4 13l11-6 2.5 4.5-11 6zM15 7l3-1.6 2.5 4.5-3 1.6M11 15l-3 6M11 15l4 6"/></svg><span id="scname"></span></button></div>
-<div class="note" id="locask" hidden><p>This is the sky over <span class="place"></span>. Set your own place for times that fit you.</p><div class="row2"><button class="btn main" id="gpsbtn2">Use my location</button><button class="btn" id="locother">Search</button></div></div>
+<div class="note" id="locask" hidden><p>This is the sky over <span class="place"></span>, guessed from the time zone of your phone. Set your own place for exact times.</p><div class="row2"><button class="btn main" id="gpsbtn2">Use my location</button><button class="btn" id="locother">Search</button></div></div>
 <svg id="tband" viewBox="0 0 320 34" preserveAspectRatio="none" role="img" aria-label="Darkness and Moon through the night"></svg>
 <div class="tcond"><span id="tdark"></span><span id="tmoon"></span></div>
 <p class="sub" id="ttz" hidden>All times are in the time zone of your phone.</p>
@@ -209,18 +219,15 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:7px 14px;margin:14px 0;font-s
 <div class="pbot"><div class="pgt"><b id="pgh"></b><button id="pdet" hidden>Details</button></div><div id="pgood"></div><div class="ptl"><b id="ptime"></b><div><div id="pband"></div><input type="range" id="pslider" min="0" max="840" step="5" aria-label="Time"></div></div></div></div>
 
 <section id="mine" class="page" aria-label="Photos"><button class="x" data-close aria-label="Close">×</button>
-<header><h2>Photos</h2><button class="btn main add" id="addbtn"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add</button></header>
-<div class="seg" id="pseg" role="group" aria-label="View"><button data-p="p" aria-pressed="true">Photos</button><button data-p="c" aria-pressed="false">Collection</button></div>
-<div id="pvp"><div id="mfull"><div class="stat" id="mstat"></div>
+<header><div><h2>Photos</h2><div class="stat" id="mstat"></div></div><button class="btn main add" id="addbtn"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add</button></header>
+<div class="seg" id="pseg" role="group" aria-label="View"><button data-p="p" aria-pressed="true">Album</button><button data-p="c" aria-pressed="false">Collection</button></div>
+<div id="pvp"><div id="mfull"><button id="mhero" aria-label="Open the latest photo"><img alt=""><div><small>Latest photo</small><b></b><span></span></div></button>
+<div class="note" id="mdemo"><p></p><button class="btn wide" id="mdrop">Remove the samples</button></div>
 <button class="btn wide" id="tourbtn"><svg viewBox="0 0 24 24"><path d="M7 5l12 7-12 7z"/></svg>Fly through your photos</button>
-<div class="note" id="mdemo"><p>These are sample photos by the astronomy club AstroRaef. Add your own and make this map yours.</p><button class="btn wide" id="mdrop">Remove the samples</button></div>
-<h3 class="sec">Latest photo</h3>
-<button id="mhero" aria-label="Open photo"><img alt=""><div><b></b><span></span></div></button>
-<h3 class="sec">All objects <em id="mcnt"></em></h3>
-<div class="mgrid" id="mgrid"></div></div>
+<div id="mgrid"></div></div>
 <div class="empty" id="mempty"><svg viewBox="0 0 160 100"><ellipse cx="80" cy="50" rx="62" ry="19" transform="rotate(-18 80 50)"/><ellipse cx="80" cy="50" rx="36" ry="10" transform="rotate(-18 80 50)"/><circle cx="80" cy="50" r="5"/><rect x="38" y="16" width="84" height="68" rx="6"/></svg>
 <h3>Your universe starts with one photo</h3><p>Add pictures from your telescope. Seestar files are recognised by their name, others you assign with one tap. They stay on this device.</p><button class="btn main wide" id="addbtn2">Add photos</button><button class="btn wide" id="demobtn2">Look around with sample photos</button></div></div>
-<div id="pvc" hidden><h3 class="sec">Messier album <em><b id="mcount"></b> of 110</em></h3><div class="bar"><i id="mbar"></i></div><p class="sub">Tap an empty field to see when you can photograph it.</p><div id="malbum"></div><h3 class="sec">Milestones</h3><div id="mbadges"></div></div></section>
+<div id="pvc" hidden><h3 class="sec">Milestones <em id="mdone"></em></h3><div id="mbadges"></div><h3 class="sec">Messier album <em><b id="mcount"></b> of 110</em></h3><div class="bar"><i id="mbar"></i></div><p class="sub">Tap an empty field to see when you can photograph it.</p><div id="malbum"></div></div></section>
 
 <section id="set" class="page" aria-label="More"><button class="x" data-close aria-label="Close">×</button><header><h2>More</h2></header>
 <h3 class="sec">Your place</h3><div class="box"><p id="locnow"></p><button class="btn wide main" id="gpsbtn">Use my location</button><input class="inp" id="locq" placeholder="Search for a town" aria-label="Search for a town" autocomplete="off"><div id="locres"></div>
@@ -230,17 +237,17 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:7px 14px;margin:14px 0;font-s
 <h3 class="sec">Show</h3><div class="box" id="filters"></div>
 <h3 class="sec">Your photos</h3><div class="box"><p class="sub" id="datasub"></p><p class="sub">They exist only on this device. A backup keeps them safe.</p><div class="row2"><button class="btn" id="expbtn">Create backup</button><button class="btn" id="impbtn">Restore</button></div><button class="btn wide" id="demobtn"></button><button class="btn wide danger" id="wipebtn">Delete all photos</button></div>
 <div id="instsec"><h3 class="sec">Install</h3><div class="box"><button class="btn wide main" id="instbtn" hidden>Install Kosmolog</button><p class="sub" id="insthint">iPhone: in Safari tap Share, then Add to Home Screen. Android: open the browser menu and tap Install app.</p></div></div>
-<h3 class="sec">About</h3><div class="box"><button class="btn wide" id="introbtn">Watch the introduction again</button><p class="sub">Kosmolog is a project of the astronomy club AstroRaef. Object data: Messier and Caldwell lists (Wikipedia), OpenNGC, Stellarium. Stars and constellations: d3-celestial. Sky images: Digitized Sky Survey (DSS2), STScI/NASA, coloured by CDS Strasbourg, for non-commercial use. Place search: © OpenStreetMap contributors. Some distances are rounded; Sun and Moon use approximate formulas.</p><p class="sub">Version 5.7, 25 December 2026</p></div></section>
+<h3 class="sec">About</h3><div class="box"><button class="btn wide" id="introbtn">Watch the introduction again</button><p class="sub">Kosmolog is a project of the astronomy club AstroRaef. Object data: Messier and Caldwell lists (Wikipedia), OpenNGC, Stellarium. Stars and constellations: d3-celestial. Sky images: Digitized Sky Survey (DSS2), STScI/NASA, coloured by CDS Strasbourg, for non-commercial use. Place search: © OpenStreetMap contributors. Some distances are rounded; Sun and Moon use approximate formulas.</p><p class="sub">Version 5.8, 25 December 2026</p></div></section>
 
-<aside id="obs" aria-label="Plan"><button class="x" id="obsx" aria-label="Close">×</button><h2 id="obn"></h2><p id="obi"></p><div id="obf"></div><div class="obl"><p class="sub" id="obfs"></p><p class="sub" id="obsrc" hidden>Image: DSS2 / CDS</p></div><div class="ogrid" id="obg"></div><svg id="obc" viewBox="0 0 320 112" role="img" aria-label="Height above the horizon tonight"></svg><p class="sub">Height above the horizon tonight. The pale line is the Moon.</p><div class="row2"><button class="btn main" id="obsky">Show in the sky</button><button class="btn" id="obmap">Show on the map</button></div></aside>
+<aside id="obs" aria-label="Plan"><button class="x" id="obsx" aria-label="Close">×</button><h2 id="obn"></h2><p id="obi"></p><div id="obf"></div><div class="obl"><p class="sub" id="obfs"></p><p class="sub" id="obsrc" hidden>Image: DSS2 / CDS</p></div><div class="ogrid" id="obg"></div><svg id="obc" viewBox="0 0 320 118" role="img" aria-label="Height above the horizon tonight"></svg><p class="sub">Height above the horizon tonight. The pale line is the Moon.</p><div class="row2"><button class="btn main" id="obsky">Show in the sky</button><button class="btn" id="obmap">Show on the map</button></div></aside>
 
 <div id="view" role="dialog" aria-label="Photo"><div id="vwrap"></div><div class="vtop"><span id="vn"></span><button class="x" id="vx" aria-label="Close">×</button></div>
 <div class="vbar"><div><b id="vt"></b><span id="vs"></span></div><div class="row2"><button class="btn main" id="vshare">Share</button><button class="btn" id="vmap">Show on the map</button><button class="btn icon danger" id="vdel" aria-label="Delete"><svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4.5h4V7M7 7l1 13h8l1-13"/></svg></button></div></div></div>
 <div id="share" class="modal" role="dialog" aria-label="Share"><div class="mbox"><button class="x" id="shx" aria-label="Close">×</button><h2>Share your photo</h2><div class="shp"><img id="shimg" alt="Preview"></div><div class="row2"><button class="btn main" id="shbtn">Share</button><button class="btn" id="shsave">Save picture</button></div></div></div>
-<div id="rev" class="modal" role="dialog" aria-label="Assign photos"><div class="mbox"><h2>What do they show?</h2><p id="revsub"></p><div id="revlist"></div><datalist id="objs2"></datalist><div class="row2"><button class="btn" id="revno">Cancel</button><button class="btn main" id="revok">Add</button></div></div></div>
+<div id="rev" class="modal" role="dialog" aria-label="Assign photos"><div class="mbox"><h2>What do they show?</h2><p id="revsub"></p><div id="revlist"></div><datalist id="objs2"></datalist><div class="row2 stick"><button class="btn" id="revno">Cancel</button><button class="btn main" id="revok">Add</button></div></div></div>
 <div id="cele" class="modal" role="dialog" aria-label="Photo added"><div class="mbox cel"><img id="cimg" alt=""><h2 id="ctitle"></h2><p id="ctext"></p><div id="cbadge"></div><button class="btn main wide" id="cgo">Fly there</button><button class="btn wide" id="cok">Done</button></div></div>
 <div id="dlg" class="modal" role="alertdialog" aria-label="Confirm"><div class="mbox"><h2 id="dlgt"></h2><p id="dlgp"></p><div class="row2"><button class="btn" id="dlgno">Cancel</button><button class="btn main" id="dlgok"></button></div></div></div>
-<div id="intro"><div id="istep"><h2 id="ih"></h2><p id="ip"></p><div class="ifoot"><div id="idots"></div><button id="iskip">Skip</button></div></div><div id="iend" hidden><img src="logo.png?v=55" alt="" width="84" height="84"><h2>Kosmolog</h2><p>Your own astrophotos, each at its real place in the universe.</p><button class="btn main wide" id="iown">Start with my photos</button><button class="btn wide" id="idemo">Look around first</button></div></div>
+<div id="intro"><div id="istep"><h2 id="ih"></h2><p id="ip"></p><div class="ifoot"><div id="idots"></div><button id="iskip">Skip</button></div></div><div id="iend" hidden><h2><img src="logo.png?v=55" alt="" width="56" height="56">Kosmolog</h2><p>Your own astrophotos, each at its real place in the universe.</p><button class="btn main wide" id="iown">Start with my photos</button><button class="btn wide" id="idemo">Look around first</button></div></div>
 <div id="toast" role="status"></div>
 <input type="file" id="fin" accept="image/*" multiple hidden><input type="file" id="fimp" accept=".json,application/json" hidden>
 
@@ -1215,7 +1222,10 @@ function introEnd(){clearTimeout(iT);intro=false;document.body.classList.remove(
 $('istep').onclick=()=>introStep(ist+1);$('iskip').onclick=e=>{e.stopPropagation();introStep(ISTEP.length)};
 
 // ===== Tonight and Sky =====
-let LOC={name:'Räfis, Switzerland',lat:47.16,lon:9.48,set:false};try{const s=JSON.parse(localStorage.getItem('kosmolog-loc')||'null');if(s&&s.lat!=null)LOC={...s,set:true}}catch(e){}
+// Until a place is set, the time zone of the phone gives a sensible first guess
+const TZ='America/New_York:40.7,-74;America/Toronto:43.7,-79.4;America/Chicago:41.9,-87.6;America/Denver:39.7,-105;America/Phoenix:33.4,-112.1;America/Los_Angeles:34.1,-118.2;America/Vancouver:49.3,-123.1;America/Mexico_City:19.4,-99.1;America/Bogota:4.7,-74.1;America/Lima:-12,-77;America/La_Paz:-16.5,-68.1;America/Santiago:-33.4,-70.7;America/Sao_Paulo:-23.5,-46.6;America/Argentina/Buenos_Aires:-34.6,-58.4;Europe/London:51.5,-.1;Europe/Dublin:53.3,-6.3;Europe/Lisbon:38.7,-9.1;Europe/Madrid:40.4,-3.7;Europe/Paris:48.9,2.4;Europe/Brussels:50.8,4.4;Europe/Amsterdam:52.4,4.9;Europe/Berlin:52.5,13.4;Europe/Zurich:47.4,8.5;Europe/Vaduz:47.1,9.5;Europe/Vienna:48.2,16.4;Europe/Rome:41.9,12.5;Europe/Prague:50.1,14.4;Europe/Warsaw:52.2,21;Europe/Budapest:47.5,19;Europe/Copenhagen:55.7,12.6;Europe/Oslo:59.9,10.8;Europe/Stockholm:59.3,18.1;Europe/Helsinki:60.2,24.9;Europe/Athens:38,23.7;Europe/Istanbul:41,29;Europe/Bucharest:44.4,26.1;Europe/Kyiv:50.5,30.5;Europe/Moscow:55.8,37.6;Africa/Johannesburg:-26.2,28;Africa/Cairo:30,31.2;Africa/Nairobi:-1.3,36.8;Asia/Dubai:25.2,55.3;Asia/Jerusalem:31.8,35.2;Asia/Kolkata:28.6,77.2;Asia/Calcutta:28.6,77.2;Asia/Bangkok:13.8,100.5;Asia/Singapore:1.4,103.8;Asia/Hong_Kong:22.3,114.2;Asia/Shanghai:31.2,121.5;Asia/Taipei:25,121.6;Asia/Seoul:37.6,127;Asia/Tokyo:35.7,139.7;Australia/Perth:-32,115.9;Australia/Adelaide:-34.9,138.6;Australia/Brisbane:-27.5,153;Australia/Sydney:-33.9,151.2;Australia/Melbourne:-37.8,145;Pacific/Auckland:-36.8,174.8;Pacific/Honolulu:21.3,-157.9';
+let LOC=(()=>{let z='';try{z=Intl.DateTimeFormat().resolvedOptions().timeZone||''}catch(e){}const h=TZ.split(';').find(t=>t.startsWith(z+':'));if(z&&h){const [a,b]=h.split(':')[1].split(',').map(Number);return {name:({Kolkata:'Delhi',Calcutta:'Delhi'})[z.split('/').pop()]||z.split('/').pop().replace(/_/g,' '),lat:a,lon:b,set:false}}
+  const off=-new Date().getTimezoneOffset()/60;return off===1||off===2?{name:'Zurich',lat:47.4,lon:8.5,set:false}:{name:'your time zone',lat:40,lon:Math.max(-180,Math.min(180,off*15)),set:false}})();try{const s=JSON.parse(localStorage.getItem('kosmolog-loc')||'null');if(s&&s.lat!=null)LOC={...s,set:true}}catch(e){}
 LAT=LOC.lat*RAD;LON=LOC.lon;
 // Fields of view in degrees, long side × short side
 const SCOPES=[['s50','Seestar S50',1.26,.71],['s30','Seestar S30',2.13,1.2],['s30plus','Seestar S30 Plus',2.61,1.47],['s30pro','Seestar S30 Pro',4,2.26],['s50pro','Seestar S50 Pro',2.45,1.38],['dwarf3','Dwarf 3',2.93,1.65],['own','My own setup',2,1.33]];
@@ -1248,13 +1258,13 @@ function tonightLine(o){needNight();const J=judge(o);if(!J.best)return '';return
 
 const fitShort=J=>J.s==null?'extended':J.s>SC.w*72?'too large':J.s>SC.h*69?'mosaic':J.fit>=1?'fits well':J.fit>=.8?'good size':J.fit>=.5?'small':'tiny';
 // The night as a picture: dusk to dawn, the path of the object, the Moon
-function nightSVG(o,J){const P=NIGHT.pts,id='n'+o.id.replace(/\W/g,''),c=TYPES[o.t][1],X=m=>m/840*400,Y=a=>192-a/90*126,col=s=>s<-14?'#0b1430':s<-9?'#1c2350':s<-4?'#4a4072':s<1?'#8a5d6c':'#bd8150';let g='',sd=5;for(const ch of o.id)sd=(sd*31+ch.charCodeAt(0))%9973+1;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
+function nightSVG(o,J){const P=NIGHT.pts,id='n'+o.id.replace(/\W/g,''),c=TYPES[o.t][1],X=m=>m/840*400,Y=a=>192-a/90*108,col=s=>s<-14?'#0b1430':s<-9?'#1c2350':s<-4?'#4a4072':s<1?'#8a5d6c':'#bd8150';let g='',sd=5;for(const ch of o.id)sd=(sd*31+ch.charCodeAt(0))%9973+1;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
   const D=NIGHT.dark,x0=D.length?X(D[0].m):130,x1=D.length?X(D[D.length-1].m):270;
   for(let i=0;i<80;i++)g+=`<circle cx="${(x0+rnd()*(x1-x0)).toFixed(1)}" cy="${(rnd()*180).toFixed(1)}" r="${(.4+rnd()*.8).toFixed(1)}" fill="#fff" opacity="${(.2+rnd()*.6).toFixed(2)}"/>`;
   const A=P.map(p=>altaz(o.ra,o.dec,p.d)[0]),path=(f,v)=>{let s='',on=false;P.forEach((p,i)=>{if(f(i)){s+=(on?'L':'M')+X(p.m).toFixed(1)+' '+Y(v(i)).toFixed(1);on=true}else on=false});return s};
   g+=`<path d="${path(i=>P[i].moon>-6,i=>P[i].moon)}" stroke="#f3e6bd" stroke-opacity=".3" stroke-width="1.5"/><path d="${path(i=>A[i]>-6,i=>A[i])}" stroke="${c}" stroke-opacity=".6" stroke-width="2" stroke-dasharray="1 6"/><path d="${path(i=>A[i]>=30&&P[i].sun<-12,i=>A[i])}" stroke="${c}" stroke-width="4.5"/>`;
   const bx=X(J.best.p.m),by=Y(J.best.a),mo=P.filter(p=>p.moon>6&&p.sun<-6&&Math.hypot(X(p.m)-bx,Y(p.moon)-by)>44).sort((a,b)=>b.moon-a.moon)[0];
-  if(mo){const x=X(mo.m),y=Y(mo.moon),k=2*mo.ill-1,r=9;g+=`<circle cx="${x}" cy="${y}" r="22" fill="#f3e6bd" opacity="${(.16*mo.ill).toFixed(2)}"/><circle cx="${x}" cy="${y}" r="${r}" fill="#3a3a44"/><path d="M${x} ${y-r}A${r} ${r} 0 0 1 ${x} ${y+r}A${(Math.abs(k)*r).toFixed(2)} ${r} 0 0 ${k>0?1:0} ${x} ${y-r}Z" fill="#f3ead0"/>`}
+  if(mo){const x=X(mo.m),y=Y(mo.moon),k=2*mo.ill-1,r=9;g+=`<circle cx="${x}" cy="${y}" r="${r}" fill="#3a3a44"/><path d="M${x} ${y-r}A${r} ${r} 0 0 1 ${x} ${y+r}A${(Math.abs(k)*r).toFixed(2)} ${r} 0 0 ${k>0?1:0} ${x} ${y-r}Z" fill="#f3ead0"/>`}
   g+=`<circle cx="${bx}" cy="${by}" r="27" fill="url(#${id}o)"/><path d="M0 196Q50 176 95 191T190 187T290 196T400 181V240H0Z" fill="#05070c"/><path d="M${bx} ${by+15}V211" stroke="#fff" stroke-opacity=".4" stroke-dasharray="2 4"/>`;
   const T=[[bx,J.best.p.d,1]],put=(m,d)=>{const x=Math.max(26,Math.min(374,X(m)));if(!T.some(t=>Math.abs(t[0]-x)<54))T.push([x,d,0])};if(J.hi.length){put(J.hi[0].p.m,J.hi[0].p.d);const e=J.hi[J.hi.length-1].p;put(e.m,e.d)}put(0,P[0].d);put(840,P[84].d);
   T.forEach(([x,d,b])=>{x=Math.max(b?30:26,Math.min(b?370:374,x));g+=`<text x="${x.toFixed(1)}" y="228" text-anchor="middle" ${b?'class="now"':''}>${hhmm(d)}</text>`});
@@ -1321,7 +1331,7 @@ function obsOpen(id){const o=OBJ.find(x=>x.id===id);if(!o)return;needNight();obs
   P.forEach((p,i)=>{if(i&&p.sun<-12)g+=`<rect x="${X(p.m-10)}" y="10" width="${X(10)-X(0)+.5}" height="86" fill="#13213f"/>`});
   [0,30,60].forEach(a=>g+=`<line x1="24" x2="312" y1="${Y(a)}" y2="${Y(a)}" stroke="${a?'#33415f':'#63708a'}" ${a?'stroke-dasharray="3 4"':''}/><text x="20" y="${Y(a)+3}" text-anchor="end">${a}°</text>`);
   g+=`<polyline points="${P.map(p=>X(p.m).toFixed(1)+','+Y(p.moon).toFixed(1)).join(' ')}" fill="none" stroke="#f3e6bd" stroke-width="1.2" opacity=".5"/><polyline points="${P.map(p=>X(p.m).toFixed(1)+','+Y(p.a).toFixed(1)).join(' ')}" fill="none" stroke="${TYPES[o.t][1]}" stroke-width="2.6" stroke-linejoin="round"/>`;
-  for(let i=0;i<P.length;i+=21)g+=`<text x="${X(P[i].m)}" y="109" text-anchor="${i?i+21>=P.length?'end':'middle':'start'}">${hhmm(P[i].d)}</text>`;$('obc').innerHTML=g;
+  for(let i=0;i<P.length;i+=21)g+=`<text x="${X(P[i].m)}" y="115" text-anchor="${i?i+21>=P.length?'end':'middle':'start'}">${hhmm(P[i].d)}</text>`;$('obc').innerHTML=g;
   if(!$('obs').classList.contains('open')){$('obs').classList.add('open');layOpen('obs',()=>$('obs').classList.remove('open'))}$('obs').scrollTop=0}
 $('obsx').onclick=()=>layClose('obs');
 $('obsky').onclick=()=>{const o=obsO,b=judge(o).best;layClose('obs');tab('sky');if(b&&b.a>0)skyAt(b.p.m);skyAim(o)};
@@ -1388,7 +1398,8 @@ const skyAt=m=>{skyM=m;skyT=new Date(NIGHT.t0+m*6e4);$('pslider').value=m;goodNo
 function skyBand(){$('pband').style.background='linear-gradient(90deg,'+NIGHT.pts.map(p=>`${p.sun<-12?'#1c3059':p.sun<0?'#56607f':'#c39a62'} ${(p.m/8.4).toFixed(1)}%`).join(',')+')'}
 const fovFit=()=>mobile()?100:95;
 function skyAim(o){pTarget=o||null;if(o){const [a,z]=altaz(o.ra,o.dec,skyT);pAz=z;pAlt=Math.min(80,Math.max(8,a));pFov=62}goodNow();pDraw()}
-function skyShow(){needNight();if(!PICKS.length)tonight();pOn=true;$('plan').classList.add('open');skyBand();skyAt(skyM);if(!pTarget){pFov=fovFit();pAlt=42;pAz=LOC.lat>=0?180:0;let bn=0;for(let z=0;z<360;z+=15){const n=GOOD.reduce((s,g)=>{const [a,az]=altaz(g.o.ra,g.o.dec,skyT);return s+(Math.abs(((az-z+540)%360)-180)<38&&a<72?g.s:0)},0);if(n>bn){bn=n;pAz=z}}}pDraw()}
+let skyFont=false;
+function skyShow(){needNight();if(!skyFont&&document.fonts){skyFont=true;Promise.all(['500','600','700'].map(w=>document.fonts.load(w+' 13px "Space Grotesk"'))).then(()=>pDraw()).catch(()=>{})}if(!PICKS.length)tonight();pOn=true;$('plan').classList.add('open');skyBand();skyAt(skyM);if(!pTarget){pFov=fovFit();pAlt=42;pAz=LOC.lat>=0?180:0;let bn=0;for(let z=0;z<360;z+=15){const n=GOOD.reduce((s,g)=>{const [a,az]=altaz(g.o.ra,g.o.dec,skyT);return s+(Math.abs(((az-z+540)%360)-180)<38&&a<72?g.s:0)},0);if(n>bn){bn=n;pAz=z}}}pDraw()}
 $('pgood').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(!b)return;const o=OBJ.find(x=>x.id===b.dataset.id);if(o===pTarget){obsOpen(o.id);return}compass(false);skyAim(o)});
 $('pdet').onclick=()=>pTarget&&obsOpen(pTarget.id);
 function skyHide(){pOn=false;pTarget=null;$('plan').classList.remove('open');compass(false)}
@@ -1460,7 +1471,7 @@ function rebuildIMG(){IMG={};const src=USER.length||!intro?USER:GHOST.map(f=>({k
 async function decode(file){try{return await createImageBitmap(file)}catch(e){return await new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>res(im);im.onerror=()=>rej(new Error('this image format cannot be read'));im.src=u})}}
 function shrink(img,max,q){const w=img.width,h=img.height,s=Math.min(1,max/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.round(w*s);c.height=Math.round(h*s);
   c.getContext('2d').drawImage(img,0,0,c.width,c.height);return new Promise(r=>c.toBlob(r,'image/jpeg',q))}
-async function prep(file){const im=await decode(file);const [blob,thumb]=await Promise.all([shrink(im,1600,.86),shrink(im,360,.8)]);return {blob,thumb}}
+async function prep(file){const im=await decode(file);const [blob,thumb]=await Promise.all([shrink(im,1600,.86),shrink(im,640,.8)]);return {blob,thumb}}
 
 // --- Read file names: Seestar pattern, catalogue numbers, names (English and German) ---
 const ALIAS={'NGC 224':'M31','NGC 221':'M32','NGC 205':'M110','NGC 598':'M33','NGC 1976':'M42','NGC 1982':'M43','NGC 5194':'M51','NGC 5195':'M51','NGC 3031':'M81','NGC 3034':'M82','NGC 6611':'M16','NGC 6618':'M17','NGC 6514':'M20','NGC 6523':'M8','NGC 6720':'M57','NGC 6853':'M27','NGC 1952':'M1','NGC 5457':'M101','NGC 4594':'M104','NGC 3623':'M65','NGC 3627':'M66','NGC 4258':'M106','NGC 6205':'M13','NGC 4486':'M87','NGC 3587':'M97','NGC 2244':'NGC 2237','NGC 2246':'NGC 2237','NGC 884':'NGC 869','NGC 6995':'NGC 6992','NGC 6974':'NGC 6992','NGC 6992/5':'NGC 6992','Sh2-162':'NGC 7635','Sh2-171':'NGC 7822','Sh2-190':'IC 1805','Sh2-199':'IC 1848','Sh2-117':'NGC 7000','Sh2-220':'NGC 1499','Sh2-131':'IC 1396','Sh2-277':'IC 434','Sh2-275':'NGC 2237','Sh2-25':'M8','Sh2-45':'M17','Sh2-49':'M16'};
@@ -1495,7 +1506,7 @@ $('fin').addEventListener('change',async e=>{const files=[...e.target.files];e.t
 async function saveP(l,skip){try{const nw=await store(l.map(({x,id})=>({key:newKey(),obj:id,when:x.g.when,note:x.g.note,added:Date.now(),...x.p})));
     pending.forEach(x=>URL.revokeObjectURL(x.u));pending=[];if(l.length)celebrate(l.map(y=>y.id),nw);if(skip)toast(plural(skip,'photo')+' skipped, no object chosen',4000)}
   catch(err){toast('Saving failed. Is the storage of this phone full?',5000)}}
-function openReview(){const ok=pending.filter(x=>x.g.id).length;$('revsub').textContent=ok===pending.length?'All recognised. Correct anything that looks wrong.':`${ok} of ${pending.length} recognised. Tell us what the others show.`;
+function openReview(){pending.sort((a,b)=>!!a.g.id-!!b.g.id);const ok=pending.filter(x=>x.g.id).length;$('revsub').textContent=ok===pending.length?'All recognised. Correct anything that looks wrong.':pending.length===1?'Choose the object in this photo.':`${ok} of ${pending.length} recognised. ${pending.length-ok===1?'One photo needs':(pending.length-ok)+' photos need'} your help.`;
   $('revlist').innerHTML=pending.map((x,i)=>`<div class="item"><img src="${x.u}" alt=""><div><div class="fn">${esc(x.f.name)}</div>
     <input class="inp" list="objs2" data-i="${i}" value="${esc(x.g.id?objLabel(x.g.id):'')}" placeholder="Object, e.g. M42" aria-label="Object for ${esc(x.f.name)}">
     <div class="${x.g.id?'ok':'no'}" data-s="${i}">${x.g.id?'Recognised':'Choose an object'}${x.g.note?', '+esc(x.g.note):''}</div></div></div>`).join('');$('rev').classList.add('open')}
@@ -1511,10 +1522,20 @@ function showOnMap(id,fly){tab('map');const o=OBJ.find(x=>x.id===id);if(o){selec
 
 // --- Photos page ---
 const mineSet=()=>{const own=USER.filter(r=>!r.demo);return own.length?own:USER};
-function renderPhotos(){const n=USER.length,own=mineSet(),ids=[...new Set(USER.map(r=>r.obj))],only=n>0&&own[0].demo;$('mempty').hidden=!!n;$('mfull').hidden=!n;$('pseg').hidden=!n;if(!n)pageSeg('p');
-  if(n){const h=USER[0];$('mhero').querySelector('img').src=h.url;$('mhero').querySelector('b').textContent=objName(h.obj);$('mhero').querySelector('span').textContent=fmtWhen(h.when);$('mhero').onclick=()=>viewer(h.key);
-    const fo=own.map(r=>OBJ.find(o=>o.id===r.obj)).filter(Boolean).sort((a,b)=>b.d-a.d)[0];const no=new Set(own.map(r=>r.obj)).size;$('mstat').innerHTML=`<p><b>${plural(own.length,'photo')}</b> of <b>${no===1?'1 object':no+' different objects'}</b></p>`+(own.length<n?`<p>plus ${plural(n-own.length,'sample photo')}</p>`:'')+(fo?`<p>Farthest: ${esc(title(fo))}, ${fmt(fo.d).replace(' ly',' light-years')}</p>`:'');$('mcnt').textContent=ids.length;
-    $('mdemo').hidden=own.length===n&&!only;$('mdemo').querySelector('p').textContent=only?'These are sample photos by the astronomy club AstroRaef. Add your own and make this map yours.':'The sample photos by AstroRaef are still mixed in with yours.';$('mgrid').innerHTML=ids.map(id=>{const L=IMG[id].list;return `<button data-id="${esc(id)}"><img src="${L[0].thumb}" alt="" loading="lazy"><span>${esc(objName(id))}</span>${L.length>1?`<em>${L.length} photos</em>`:''}</button>`}).join('')}
+// The album travels outward: Solar System, Milky Way, far galaxies. Every photo keeps its own format
+const ASP=new Map();
+const albumIds=()=>[...new Set(USER.map(r=>r.obj))].map(id=>{const o=OBJ.find(x=>x.id===id);return {id,o,g:!o?0:o.t==='G'?2:1,d:o?o.d:[...BODYN].indexOf(id)}}).sort((a,b)=>a.g-b.g||a.d-b.d);
+const CHAP=[['Solar System','Close to home'],['Milky Way','Nebulae and star clusters in our own galaxy'],['Beyond','Other galaxies, each with billions of stars']];
+function albumRows(L){const R=[];let i=0,k=0;while(i<L.length){const wide=(k%3===0&&L.length!==2)||i===L.length-1;R.push(L.slice(i,i+(wide?1:2)));i+=wide?1:2;k++}return R}
+let albV=0;
+async function renderAlbum(){const v=++albV,A=albumIds();await Promise.all(A.map(({id})=>{const r=IMG[id].list[0];if(ASP.has(r.key))return;return new Promise(ok=>{const im=new Image();im.onload=()=>{ASP.set(r.key,im.naturalWidth/im.naturalHeight);ok()};im.onerror=()=>ok();im.src=r.thumb})}));if(v!==albV)return;
+  const tile=(x,one)=>{const L=IMG[x.id].list,r=L[0],a=Math.max(one?.8:.6,Math.min(2.2,ASP.get(r.key)||1));return `<button data-id="${esc(x.id)}" style="flex:${one?1:a.toFixed(3)} 1 0"><img src="${r.src}" alt="" loading="lazy" decoding="async" style="aspect-ratio:${a.toFixed(3)}"><b>${esc(objName(x.id))}</b><small>${[x.o?fmt(x.o.d):'',L.length>1?L.length+' photos':''].filter(Boolean).join(', ')||'&nbsp;'}</small></button>`};
+  const cov=USER[0].obj,g0=A[0].g; // the cover is not repeated right below itself
+  $('mgrid').innerHTML=CHAP.map(([n,t],g)=>{let L=A.filter(x=>x.g===g);if(g===g0&&L[0].id===cov){if(L.length===1&&IMG[cov].list.length===1)L=[];else L.push(L.shift())}return L.length?`<section class="chap"><header><h3>${n}</h3><p>${t}</p></header>${albumRows(L).map(r=>`<div class="jr">${r.map(x=>tile(x,r.length===1)).join('')}</div>`).join('')}</section>`:''}).join('')}
+function renderPhotos(){const n=USER.length,own=mineSet(),only=n>0&&own[0].demo;$('mempty').hidden=!!n;$('mfull').hidden=!n;$('pseg').hidden=!n;$('addbtn').hidden=!n;$('mstat').textContent='';if(!n)pageSeg('p');
+  if(n){const h=USER[0],no=new Set(own.map(r=>r.obj)).size;$('mhero').querySelector('img').src=h.url;$('mhero').querySelector('b').textContent=objName(h.obj);$('mhero').querySelector('span').textContent=fmtWhen(h.when);$('mhero').onclick=()=>viewer(h.key);
+    $('mstat').textContent=`${plural(own.length,'photo')} of ${plural(no,'object')}`+(own.length<n?`, plus ${plural(n-own.length,'sample')}`:'');
+    $('mdemo').hidden=own.length===n&&!only;$('mdemo').querySelector('p').textContent=only?'These are sample photos by the astronomy club AstroRaef. Add your own and make this map yours.':'The sample photos by AstroRaef are still mixed in with yours.';renderAlbum()}
   $('datasub').textContent=n?plural(n,'photo')+' stored on this device.':'No photos stored yet.';$('demobtn').textContent=USER.some(r=>r.demo)?'Remove the sample photos':'Load sample photos';renderColl()}
 $('mgrid').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(b)viewer(IMG[b.dataset.id].list[0].key)});
 $('addbtn').onclick=$('addbtn2').onclick=()=>{forced=null;$('fin').click()};
@@ -1527,22 +1548,22 @@ const IC={star:'<svg viewBox="0 0 24 24"><path d="M12 3l2.2 6.8L21 12l-6.8 2.2L1
 const isM=id=>/^M\d+$/.test(id);
 function badges(rs){const ids=new Set(rs.map(r=>r.obj)),os=OBJ.filter(o=>ids.has(o.id)),far=Math.max(0,...os.map(o=>o.d)),m=os.filter(o=>isM(o.id)).length,g=k=>os.filter(o=>grp(o.t)===k).length,pl=[...ids].filter(i=>BODYN.has(i)).length,D=os.map(o=>o.dec/RAD);
   const b=(i,n,t,v,max)=>({i:IC[i],n,t,v:Math.min(v,max),max,done:v>=max});
-  return [b('star','First light','Add your first photo',rs.length,1),b('neb','Stardust','Photograph a nebula',g('N'),1),b('clu','Good company','Photograph a star cluster',g('O'),1),b('gal','Island universe','Photograph a galaxy',g('G'),1),b('sol','Close to home','Sun, Moon and a planet',(ids.has('Sun')?1:0)+(ids.has('Moon')?1:0)+(pl-(ids.has('Sun')?1:0)-(ids.has('Moon')?1:0)>0?1:0),3),
-    b('far','Deep time','Catch light older than 20 million years',far>=2e7?1:0,1),b('gal','Galaxy hunter','Ten galaxies',g('G'),10),b('neb','Cloud atlas','Ten nebulae',g('N'),10),b('num','Messier starter','10 Messier objects',m,10),b('num','Messier half-way','55 Messier objects',m,55),b('num','Messier complete','All 110 Messier objects',m,110),b('both','Pole to pole','Objects from both celestial hemispheres',(D.some(d=>d>30)?1:0)+(D.some(d=>d<-30)?1:0),2)]}
-function renderColl(){const own=mineSet(),bs=badges(own),ids=new Set(own.map(r=>r.obj)),m=[...ids].filter(isM).length;$('mcount').textContent=m;$('mbar').style.width=(m/110*100)+'%';
+  return [b('star','First light','Your first photo',rs.length,1),b('neb','Stardust','Your first nebula',g('N'),1),b('clu','Good company','Your first star cluster',g('O'),1),b('gal','Island universe','Your first galaxy',g('G'),1),b('sol','Close to home','Sun, Moon and a planet',(ids.has('Sun')?1:0)+(ids.has('Moon')?1:0)+(pl-(ids.has('Sun')?1:0)-(ids.has('Moon')?1:0)>0?1:0),3),
+    b('far','Deep time','Light older than 20 million years',far>=2e7?1:0,1),b('gal','Galaxy hunter','Ten galaxies',g('G'),10),b('neb','Cloud atlas','Ten nebulae',g('N'),10),b('num','Messier starter','10 Messier objects',m,10),b('num','Messier half-way','55 Messier objects',m,55),b('num','Messier complete','All 110 Messier objects',m,110),b('both','Pole to pole','Objects from both celestial hemispheres',(D.some(d=>d>30)?1:0)+(D.some(d=>d<-30)?1:0),2)]}
+function renderColl(){const own=mineSet(),bs=badges(own),ids=new Set(own.map(r=>r.obj)),m=[...ids].filter(isM).length;$('mcount').textContent=m;$('mdone').textContent=bs.filter(b=>b.done).length+' of '+bs.length;$('mbar').style.width=(m/110*100)+'%';
   $('mbadges').innerHTML=bs.slice().sort((a,b)=>b.done-a.done||(b.v/b.max)-(a.v/a.max)).map(b=>`<div class="badge${b.done?' done':''}">${b.i}<b>${b.n}</b><small>${b.t}${!b.done&&b.max>1?` (${b.v}/${b.max})`:''}</small></div>`).join('');
   $('malbum').innerHTML=Array.from({length:110},(_,i)=>{const id='M'+(i+1),r=own.find(r=>r.obj===id);return `<button data-id="${id}" aria-label="${esc(objLabel(id))}${r?', photographed':''}" ${r?`class="has" style="background-image:url(${r.turl})"`:''}><span>${i+1}</span></button>`}).join('')}
 $('malbum').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(!b)return;const id=b.dataset.id;if(b.classList.contains('has'))viewer(IMG[id].list[0].key);else obsOpen(id)});
 
 // --- Full-screen viewer: swipe through your photos ---
 let vList=[],vCur=0;
-function viewer(key){const k0=USER.findIndex(r=>r.key===key);if(k0<0)return;const ids=[...new Set(USER.map(r=>r.obj))];vList=ids.flatMap(id=>USER.filter(r=>r.obj===id));vCur=vList.findIndex(r=>r.key===key);
-  $('vwrap').innerHTML=vList.map(r=>`<div class="sl"><img data-src="${r.url}" alt="${esc(objName(r.obj))}"></div>`).join('');$('view').classList.add('open');document.body.classList.add('covered');layOpen('view',()=>{$('view').classList.remove('open');document.body.classList.remove('covered');$('vwrap').innerHTML=''});
+function viewer(key){const k0=USER.findIndex(r=>r.key===key);if(k0<0)return;const ids=albumIds().map(x=>x.id);vList=ids.flatMap(id=>USER.filter(r=>r.obj===id));vCur=vList.findIndex(r=>r.key===key);
+  $('vwrap').innerHTML=vList.map(r=>`<div class="sl"><img data-src="${r.url}" alt="${esc(objName(r.obj))}"></div>`).join('');$('view').classList.remove('bare');$('view').classList.add('open');document.body.classList.add('covered');layOpen('view',()=>{$('view').classList.remove('open');document.body.classList.remove('covered');$('vwrap').innerHTML=''});
   $('vwrap').scrollLeft=vCur*$('vwrap').clientWidth;vCap()}
 function vCap(){const r=vList[vCur];if(!r)return;[vCur-1,vCur,vCur+1].forEach(i=>{const im=$('vwrap').children[i]&&$('vwrap').children[i].firstChild;if(im&&!im.src)im.src=im.dataset.src});
   const o=OBJ.find(x=>x.id===r.obj);$('vt').textContent=objName(r.obj);$('vs').textContent=[o?fmt(o.d)+' away':'',fmtWhen(r.when),r.note].filter(Boolean).join(' · ');$('vn').textContent=(vCur+1)+' / '+vList.length}
 $('vwrap').addEventListener('scroll',()=>{const i=Math.round($('vwrap').scrollLeft/Math.max(1,$('vwrap').clientWidth));if(i!==vCur&&vList[i]){const z=$('vwrap').children[vCur];if(z)z.classList.remove('zoom');vCur=i;vCap()}},{passive:true});
-let vTap=0;$('vwrap').addEventListener('click',e=>{const now=Date.now(),s=e.target.closest('.sl');if(s&&now-vTap<320){s.classList.toggle('zoom');if(s.classList.contains('zoom')){const r=s.getBoundingClientRect();s.scrollLeft=(e.clientX-r.left)/r.width*(s.scrollWidth-s.clientWidth);s.scrollTop=(e.clientY-r.top)/r.height*(s.scrollHeight-s.clientHeight)}vTap=0}else vTap=now});
+let vTap=0,vBare=0;$('vwrap').addEventListener('click',e=>{const now=Date.now(),s=e.target.closest('.sl');if(s&&now-vTap<320){s.classList.toggle('zoom');if(s.classList.contains('zoom')){const r=s.getBoundingClientRect();s.scrollLeft=(e.clientX-r.left)/r.width*(s.scrollWidth-s.clientWidth);s.scrollTop=(e.clientY-r.top)/r.height*(s.scrollHeight-s.clientHeight)}vTap=0;clearTimeout(vBare)}else{vTap=now;clearTimeout(vBare);vBare=setTimeout(()=>$('view').classList.toggle('bare'),330)}});
 addEventListener('keydown',e=>{if(!$('view').classList.contains('open'))return;const w=$('vwrap');if(e.key==='ArrowRight')w.scrollBy({left:w.clientWidth,behavior:'smooth'});if(e.key==='ArrowLeft')w.scrollBy({left:-w.clientWidth,behavior:'smooth'});if(e.key==='Escape')layClose('view')});
 $('vx').onclick=()=>layClose('view');$('vshare').onclick=()=>shareOpen(vList[vCur].key);$('vmap').onclick=()=>{const id=vList[vCur].obj;layClose('view');showOnMap(id)};
 $('vdel').onclick=async()=>{const r=vList[vCur];if(!await ask('Delete this photo?','It is removed from Kosmolog on this device. Your original file stays where it is.','Delete'))return;layClose('view');await DB.del(r.key);await loadUser();toast('Photo deleted')};
@@ -1574,14 +1595,14 @@ $('expbtn').onclick=async()=>{const recs=(await DB.all()).filter(r=>!r.demo);if(
 $('impbtn').onclick=()=>$('fimp').click();
 $('fimp').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
   try{const data=JSON.parse(await f.text());if(data.app!=='kosmolog')throw new Error('this is not a Kosmolog backup');toast('Restoring …',20000);const have=new Set((await DB.all()).map(r=>r.key));let n=0;
-    for(const im of data.images||[]){const obj=MIG[im.obj]||im.obj;if(have.has(im.key)||!known(obj))continue;const blob=await (await fetch(im.img)).blob(),thumb=await shrink(await decode(blob),360,.8);await DB.put({key:im.key,obj,when:im.when,note:im.note,added:im.added||Date.now(),demo:im.demo,blob,thumb});n++}
+    for(const im of data.images||[]){const obj=MIG[im.obj]||im.obj;if(have.has(im.key)||!known(obj))continue;const blob=await (await fetch(im.img)).blob(),thumb=await shrink(await decode(blob),640,.8);await DB.put({key:im.key,obj,when:im.when,note:im.note,added:im.added||Date.now(),demo:im.demo,blob,thumb});n++}
     if(data.loc&&data.loc.set&&!LOC.set)setLoc(data.loc,true);if(data.scope&&data.scope.set&&!SC.set)setScope(data.scope);await loadUser();toast(plural(n,'photo')+' restored')}
   catch(err){toast('Restoring failed: '+err.message,5000)}});
 $('wipebtn').onclick=async()=>{if(!USER.length){toast('There are no photos');return}if(!await ask('Delete all photos?',`${plural(USER.length,'photo')} will be removed from this device. Create a backup first if you want to keep them.`,'Delete all'))return;for(const r of USER)await DB.del(r.key);await loadUser();toast('All photos deleted')};
 
 // --- Sample photos ---
 async function loadDemo(){const have=new Set(USER.map(r=>r.key));toast('Loading sample photos …',30000);let n=0;
-  await Promise.all(DEMO.map(async([f,w,obj])=>{const key='demo-'+f;if(have.has(key))return;try{const r=await fetch('../kosmos/img/'+f+'.jpg');if(!r.ok)return;const blob=await r.blob(),thumb=await shrink(await decode(blob),360,.8);await DB.put({key,obj,when:w+'T21:00:00',note:'',added:0,demo:true,blob,thumb});n++}catch(e){}}));
+  await Promise.all(DEMO.map(async([f,w,obj])=>{const key='demo-'+f;if(have.has(key))return;try{const r=await fetch('../kosmos/img/'+f+'.jpg');if(!r.ok)return;const blob=await r.blob(),thumb=await shrink(await decode(blob),640,.8);await DB.put({key,obj,when:w+'T21:00:00',note:'',added:0,demo:true,blob,thumb});n++}catch(e){}}));
   await loadUser();toast(n?'Sample photos loaded. You can remove them under More.':'The sample photos cannot be reached right now.',3500)}
 async function dropDemo(){for(const r of USER.filter(r=>r.demo))await DB.del(r.key);await loadUser();toast('Sample photos removed')}
 $('demobtn').onclick=()=>USER.some(r=>r.demo)?dropDemo():loadDemo();$('demobtn2').onclick=loadDemo;$('mdrop').onclick=dropDemo;
