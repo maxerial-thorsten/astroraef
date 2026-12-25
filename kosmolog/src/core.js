@@ -136,18 +136,25 @@ const UPV=new THREE.Vector3();function sphOp(d){UPV.set(1,0,0).applyQuaternion(c
 const SOL=new THREE.Group();SOL.position.copy(sunP);scene.add(SOL);
 {const np=gal(ang('18 00 00',1),ang('+66 33 39',0)),n=v3(np).normalize();SOL.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),n)}
 const AU=a=>.07*Math.sqrt(a);
-const PL=[['Mercury',.39,.24,'#9a9a9a',4],['Venus',.72,.62,'#c9c9c9',6],['Earth',1,1,'#6fb6ff',7],['Mars',1.52,1.88,'#a8a8a8',5],['Jupiter',5.2,11.86,'#e7b98a',10],['Saturn',9.58,29.46,'#bdbdbd',9],['Uranus',19.2,84,'#b0b0b0',7],['Neptune',30.1,164.8,'#a0a0a0',7]];
-const SOLM=[];
+const PL=[['Mercury',.39,.24,'#a8a29c',6],['Venus',.72,.62,'#efdcb8',9],['Earth',1,1,'#5fa8ff',10],['Mars',1.52,1.88,'#dd8a62',8],['Jupiter',5.2,11.86,'#e6c8a4',19],['Saturn',9.58,29.46,'#e8d2a8',40],['Uranus',19.2,84,'#aedde6',12],['Neptune',30.1,164.8,'#7ea2f5',12]];
+// orbits glow behind their planet and fade along the way
+const SOLM=[],ORB=[];function orbMat(i){return ORB[i]=new THREE.ShaderMaterial({uniforms:{op:{value:0},p:{value:0}},transparent:true,depthWrite:false,depthTest:false,vertexShader:'attribute float a;varying float vA;void main(){vA=a;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying float vA;uniform float op;uniform float p;void main(){float t=fract(p+vA);gl_FragColor=vec4(.76,.85,1.,op*(.13+.75*pow(1.-t,3.2)));}'})}
 PL.forEach(([n,a,T,col],i)=>{const r=AU(a),pts=[];for(let k=0;k<=128;k++){const t=k/128*6.2832;pts.push(new THREE.Vector3(r*Math.cos(t),0,r*Math.sin(t)))}
-  const ln=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:0,depthWrite:false}));SOL.add(ln);SOLM.push([ln.material,.28])});
+  const ln=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),orbMat(i));ln.geometry.setAttribute('a',new THREE.BufferAttribute(Float32Array.from(pts,(_,k)=>k/128),1));SOL.add(ln);SOLM.push([{set opacity(v){ln.material.uniforms.op.value=v}},.8])});
 const PG=new THREE.BufferGeometry(),PP=new Float32Array((PL.length+2)*3),PC=new Float32Array((PL.length+2)*3),PS=new Float32Array(PL.length+2);
 PL.forEach(([,,,col,sz],i)=>{const c=new THREE.Color(col);PC.set([c.r,c.g,c.b],i*3);PS[i]=sz});
-PC.set([1,.85,.45],PL.length*3);PS[PL.length]=18; // Sonne (von euch aufgenommen)
+PC.set([1,.85,.45],PL.length*3);PS[PL.length]=90; // Sonne (von euch aufgenommen)
 PC.set([1,.95,.8],(PL.length+1)*3);PS[PL.length+1]=4; // Mond
 PG.setAttribute('position',new THREE.BufferAttribute(PP,3));PG.setAttribute('color',new THREE.BufferAttribute(PC,3));PG.setAttribute('size',new THREE.BufferAttribute(PS,1));
 const PM=new THREE.ShaderMaterial({uniforms:{pr:{value:renderer.getPixelRatio()},op:{value:0}},transparent:true,depthWrite:false,depthTest:false,
-  vertexShader:'attribute float size;attribute vec3 color;varying vec3 vC;uniform float pr;void main(){vC=color;gl_PointSize=size*pr;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-  fragmentShader:'varying vec3 vC;uniform float op;void main(){float r=length(gl_PointCoord-.5);if(r>.5)discard;gl_FragColor=vec4(vC,op*smoothstep(.5,.3,r));}'});
+  vertexShader:'attribute float size;attribute vec3 color;varying vec3 vC;varying vec3 vL;varying float vS;uniform float pr;void main(){vC=color;vS=size;vec4 m=modelViewMatrix*vec4(position,1.),s=modelViewMatrix*vec4(0.,0.,0.,1.);vec3 d=s.xyz-m.xyz;vL=normalize(normalize(d+vec3(0.,0.,1e-5))+vec3(0.,.1,.55));gl_PointSize=size*pr;gl_Position=projectionMatrix*m;}',
+  // the Sun glows, planets are little balls lit by it, Jupiter has bands and Saturn its ring
+  fragmentShader:`varying vec3 vC;varying vec3 vL;varying float vS;uniform float op;uniform float pr;void main(){vec2 p=(gl_PointCoord-.5)*2.;p.y=-p.y;float r=length(p);if(r>1.)discard;
+   if(vS>60.){float c=smoothstep(.2,.165,r),g=.8*exp(-max(0.,r-.17)/.09)+.22*exp(-r/.3);g*=smoothstep(1.,.55,r);gl_FragColor=vec4(mix(vec3(1.,.8,.5),vec3(1.,.95,.85),c),op*max(c,g));return;}
+   float k=vS>30.?2.35:1.;vec2 q=p*k;float a=smoothstep(1.,1.-2.6/(vS/k*pr),length(q)),z=sqrt(max(0.,1.-dot(q,q)));float l=max(0.,dot(vec3(q,z),vL)),b=1.;if(vS>18.)b=.9+.13*sin((q.y*.97+q.x*.22)*(vS>30.?13.:16.));
+   vec3 col=vC*b*(.05+1.1*pow(l,.8))+vec3(.5,.7,1.)*pow(1.-z,3.)*l*.35;
+   if(k>1.){vec2 e=vec2(q.x*.96+q.y*.28,(-q.x*.28+q.y*.96)/.33);float h=length(e),n=smoothstep(1.25,1.36,h)*smoothstep(2.3,2.15,h)*(1.-.8*smoothstep(1.86,1.92,h)*smoothstep(2.02,1.97,h))*.85;if(e.y<0.){col=mix(col,vec3(.9,.82,.68),n);a=max(a,n);}else if(a<.99){col=mix(vec3(.82,.74,.6),col,a);a=max(a,n*.9);}}
+   gl_FragColor=vec4(col,op*a);}`});
 SOL.add(new THREE.Points(PG,PM));
 const PLW=PL.map(()=>new THREE.Vector3()),MOONW=new THREE.Vector3();let solOp=0;
 // Steckbriefe Sonnensystem; Bilder: eigene Aufnahmen (Homepage-Galerie)
@@ -164,7 +171,7 @@ const BODY=[
  {n:'Moon',t:'Earth’s companion',p:()=>MOONW,r:[['Distance from Earth','384,400 km'],['Diameter','3,474 km'],['One orbit','27.3 days'],['Light reaches Earth in','1.3 s']]}];
 BODY.forEach(b=>{if(b.i!==undefined)b.p=()=>PLW[b.i]});
 let curBody=null;
-function solar(t){const yrs=t/1000/25;PL.forEach(([,a,T],i)=>{const ang0=i*1.7+yrs/T*6.2832,r=AU(a);PP.set([r*Math.cos(ang0),0,-r*Math.sin(ang0)],i*3)});
+function solar(t){const yrs=t/1000/25;PL.forEach(([,a,T],i)=>{const ang0=i*1.7+yrs/T*6.2832,r=AU(a);PP.set([r*Math.cos(ang0),0,-r*Math.sin(ang0)],i*3);ORB[i].uniforms.p.value=((ang0/6.2832)%1+1)%1});
   const e=2*3;PP.set([PP[e]+.012*Math.cos(yrs*13.4*6.2832),0,PP[e+2]-.012*Math.sin(yrs*13.4*6.2832)],(PL.length+1)*3);
   PG.attributes.position.needsUpdate=true;SOL.updateMatrixWorld();PL.forEach((_,i)=>PLW[i].set(PP[i*3],PP[i*3+1],PP[i*3+2]).applyMatrix4(SOL.matrixWorld));const mi=(PL.length+1)*3;MOONW.set(PP[mi],PP[mi+1],PP[mi+2]).applyMatrix4(SOL.matrixWorld);
   const d=cam.position.distanceTo(sunP);solOp=Math.min(1,Math.max(0,(2.2-d)/.5))*Math.min(1,Math.max(0,1.4-ctl.target.distanceTo(sunP)*4));PM.uniforms.op.value=solOp;SOLM.forEach(([m,o])=>m.opacity=o*solOp);SOL.visible=solOp>0}

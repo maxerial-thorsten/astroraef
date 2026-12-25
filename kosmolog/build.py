@@ -24,7 +24,7 @@ head='''<!DOCTYPE html>
 <style>
 '''
 js='\n'.join(r(n) for n in ['catalog.js','stars.js','core.js','astro.js','map.js','sky.js','app.js'])
-(R/'index.html').write_text(head+r('style.css')+'</style>\n</head>\n<body>\n'+r('body.html')+'''
+(R/'index.html').write_text(head+r('style.css')+'</style>\n</head>\n<body>\n'+r('body.html').replace('/*BOOT*/',r('boot.js'))+'''
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
 <script>

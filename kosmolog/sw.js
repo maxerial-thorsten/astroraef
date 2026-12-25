@@ -1,6 +1,6 @@
 // Kosmolog service worker: makes the app available offline
-const C='kosmolog-v66';
-const CORE=['./','./index.html','./manifest.webmanifest','./logo.png?v=55','./logo-s.png?v=55','./icon-48.png?v=55','./icon-192.png?v=55','./icon-512.png?v=55',
+const C='kosmolog-v67';
+const CORE=['./','./index.html','./manifest.webmanifest','./logo.png?v=55','./logo-s.png?v=55','./icon-48.png?v=55','./icon-192.png?v=55','./icon-512.png?v=55','./boot/earth.webp','./boot/solar.webp','./boot/milkyway.webp',
  'https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js','https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(CORE.map(u=>new Request(u,{cache:'reload'})))).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C&&k!=='kosmolog-sky').map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});

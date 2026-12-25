@@ -130,7 +130,7 @@ async function skyFly(o){goTo(o.pos,o.t==='G'?170:o.gcd>R0?25:2);let im;try{im=a
   if(sel!==o||solo||ti>=0||IMG[o.id]||!cardOpen())return;skyDrop();skySp=mkSprite(o,im,true);skySp.userData.sky=true;soloFly(o)}
 const TANF=()=>Math.tan(cam.fov*Math.PI/360),sprQ=s=>Math.max(s.scale.x,s.scale.y)/(2*cam.position.distanceTo(s.position)*TANF());
 let sprT=0;function sprites(now){const sk=1-Math.exp(-Math.min(200,now-sprT)/130);sprT=now;let f=null;
-  if(solo)f=solo;else if(showPics&&!boot){if(sel&&IMG[sel.id])f=sel.id;else{let bd=.45;SPR.forEach(s=>{if(s.userData.sky||sprQ(s)<.25)return;tv.copy(s.position).project(cam);if(tv.z>1)return;const e=Math.hypot(tv.x,tv.y);if(e<bd){bd=e;f=s.userData.id}})}}
+  if(solo)f=solo;else if(showPics&&!(boot&&boot.on)){if(sel&&IMG[sel.id])f=sel.id;else{let bd=.45;SPR.forEach(s=>{if(s.userData.sky||sprQ(s)<.25)return;tv.copy(s.position).project(cam);if(tv.z>1)return;const e=Math.hypot(tv.x,tv.y);if(e<bd){bd=e;f=s.userData.id}})}}
   if(f!==focusId){focusId=f;paint()}
   SPR.forEach(s=>{const me=s.userData.id===f,q=me?sprQ(s):0,t=me?(solo?1:Math.min(1,Math.max(0,(q-.24)/.22))*(1-solOp)):0;s.userData.op+=(t-s.userData.op)*sk;s.layers.set(solo&&me?1:0);s.material.opacity=s.userData.op;s.visible=s.userData.op>.01});if(skySp&&solo!==skySp.userData.id&&skySp.userData.op<.01)skyDrop()}
 
@@ -222,19 +222,12 @@ renderer.domElement.addEventListener('pointerup',e=>{if(solo||intro||ti>=0||!dow
 function size(){renderer.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();offs()}
 ctl.addEventListener('start',()=>{fly=null;document.body.classList.add('touching')});ctl.addEventListener('end',()=>document.body.classList.remove('touching'));
 let last=0;
-// Opening: it begins at home, a blue dot, and pulls out until the Milky Way and your photos are there. A tap skips it
-let boot=null;const HOME=()=>PLW[2].lengthSq()?PLW[2]:sunP;
-function bootStart(){boot={t:0,last:0,ready:false};document.body.classList.add('boot');setTimeout(()=>{if(boot)boot.ready=true},1500);setTimeout(()=>{if(boot)bootEnd(true)},9000)}
-function bootStep(t){const b=boot,D=105*vfit(),S=.32,ss=x=>{x=Math.min(1,Math.max(0,x));return x*x*(3-2*x)};if(b.ready)b.t+=Math.min(48,t-(b.last||t));b.last=t; // slow frames stretch the flight instead of tearing it
-  const k=Math.min(1,b.t/3600),e=k*k*k*(k*(k*6-15)+10),d=S*Math.pow(D/S,e),w=ss(Math.log(d/20)/Math.log(D/20)),a=(1-e)*.28-Math.sin(Math.PI*e)*.45,dir=new THREE.Vector3(Math.sin(a)*.73,.68,Math.cos(a)*.73).normalize();
-  ctl.target.copy(HOME()).lerp(sunP,ss((d-.6)/3)).lerp(new THREE.Vector3(),w);cam.position.copy(ctl.target).addScaledVector(dir,d);cam.updateMatrixWorld();
-  const p=HOME().clone().project(cam),el=$('bdot');el.style.transform=`translate(${((p.x+1)/2*innerWidth).toFixed(1)}px,${((1-p.y)/2*innerHeight).toFixed(1)}px)`;el.style.opacity=1-ss((k-.86)/.14);el.style.setProperty('--r',(1-.5*e).toFixed(2));
-  const n=$('bname');n.style.opacity=ss((k-.42)/.2)*(1-ss((k-.88)/.12));if(k>=1)bootEnd()}
-function bootEnd(skip){if(!boot)return;boot=null;if(skip)VIEWS.mw(500);else VIEWS.mw(1);
-  // the photos light up one after another
-  PINS.filter(p=>p.on).sort((a,b)=>a.x-b.x).forEach((p,i)=>p.el.style.transitionDelay=(skip?0:.15+i*.22)+'s');const c=document.body.classList;c.remove('boot');c.add('booted');setTimeout(()=>{c.remove('booted');PINS.forEach(p=>p.el.style.transitionDelay='')},2600);scaleUse(4500)}
-['pointerdown','keydown','wheel'].forEach(ev=>addEventListener(ev,e=>{if(boot){e.stopPropagation();bootEnd(true)}},{capture:true}));
-function loop(t){requestAnimationFrame(loop);if(boot)bootStep(t);const m=document.body.dataset.mode;if(mobile()&&m!=='map'||document.body.classList.contains('covered'))return; // map is hidden: save battery
+// The opening itself is a film of prepared pictures (src/boot.js). Meanwhile the map only gets ready behind it
+const boot=window.KBOOT&&KBOOT.on?{ready:false,warm:0,show:false,on:true}:null;
+function bootDone(skip){if(!boot||!boot.on)return;boot.on=false;boot.show=true;
+  PINS.filter(p=>p.on).sort((a,b)=>a.x-b.x).forEach((p,i)=>p.el.style.transitionDelay=(skip?0:.1+i*.2)+'s');const c=document.body.classList;c.remove('boot');c.add('booted');setTimeout(()=>{c.remove('booted');PINS.forEach(p=>p.el.style.transitionDelay='')},2600);scaleUse(4500)}
+if(boot){KBOOT.show=()=>{boot.show=true};KBOOT.done=bootDone;setTimeout(()=>{boot.ready=true},1800)}
+function loop(t){requestAnimationFrame(loop);if(boot&&!boot.show){if(boot.warm>3)return;if(!boot.ready&&boot.warm>1)return;if(++boot.warm>3)KBOOT.go()}const m=document.body.dataset.mode;if(mobile()&&m!=='map'||document.body.classList.contains('covered'))return; // map is hidden: save battery
   if(fly){const k=Math.min(1,(t-fly.t0)/fly.dur),e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;
     ctl.target.lerpVectors(fly.a,fly.b,e);const ea=1-Math.pow(1-k,3);cam.position.lerpVectors(fly.ca,fly.cb,intro?e:ea);if(k>=1)fly=null}
   solar(t);blackhole(t);if(ti<0)pulse(t);else PULSE.visible=false;sprites(t);if(BULGE)BULGE.material.opacity=1-bhOp;const dd=cam.position.distanceTo(ctl.target);sphOp(dd);sun.material.opacity=1-solOp*.8;const fk=Math.min(1,Math.max(.35,(dd-6)/45));DISK.forEach(m=>m.material.opacity=m.userData.op*fk*(1-.9*solOp)*(1-.75*bhOp));
