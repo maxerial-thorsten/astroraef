@@ -226,10 +226,11 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:7px 14px;margin:14px 0;font-s
 <h3 class="sec">Your place</h3><div class="box"><p id="locnow"></p><button class="btn wide main" id="gpsbtn">Use my location</button><input class="inp" id="locq" placeholder="Search for a town" aria-label="Search for a town" autocomplete="off"><div id="locres"></div>
 <details><summary>Enter coordinates</summary><div class="two"><label>Latitude (°)<input class="inp" id="latin" inputmode="text"></label><label>Longitude (°)<input class="inp" id="lonin" inputmode="text"></label></div><label>Name<input class="inp" id="namein"></label><button class="btn wide" id="locsave">Save place</button></details></div>
 <h3 class="sec">Your telescope</h3><div class="box"><select class="inp" id="scsel" aria-label="Telescope"></select><div class="two" id="scown" hidden><label>Long side (°)<input class="inp" id="scw" inputmode="decimal"></label><label>Short side (°)<input class="inp" id="sch" inputmode="decimal"></label></div><p class="sub" id="scinfo"></p></div>
+<h3 class="sec">Sky images</h3><div class="box"><p class="sub" id="skyst"></p><button class="btn wide" id="skyget" hidden></button></div>
 <h3 class="sec">Show</h3><div class="box" id="filters"></div>
 <h3 class="sec">Your photos</h3><div class="box"><p class="sub" id="datasub"></p><p class="sub">They exist only on this device. A backup keeps them safe.</p><div class="row2"><button class="btn" id="expbtn">Create backup</button><button class="btn" id="impbtn">Restore</button></div><button class="btn wide" id="demobtn"></button><button class="btn wide danger" id="wipebtn">Delete all photos</button></div>
 <div id="instsec"><h3 class="sec">Install</h3><div class="box"><button class="btn wide main" id="instbtn" hidden>Install Kosmolog</button><p class="sub" id="insthint">iPhone: in Safari tap Share, then Add to Home Screen. Android: open the browser menu and tap Install app.</p></div></div>
-<h3 class="sec">About</h3><div class="box"><button class="btn wide" id="introbtn">Watch the introduction again</button><p class="sub">Kosmolog is a project of the astronomy club AstroRaef. Object data: Messier and Caldwell lists (Wikipedia), OpenNGC, Stellarium. Stars and constellations: d3-celestial. The sky image in the details comes from the Digitized Sky Survey (DSS2) through the hips2fits service of CDS, Strasbourg, and needs an internet connection. Place search: © OpenStreetMap contributors. Some distances are rounded; Sun and Moon use approximate formulas.</p><p class="sub">Version 5.6, 24 December 2026</p></div></section>
+<h3 class="sec">About</h3><div class="box"><button class="btn wide" id="introbtn">Watch the introduction again</button><p class="sub">Kosmolog is a project of the astronomy club AstroRaef. Object data: Messier and Caldwell lists (Wikipedia), OpenNGC, Stellarium. Stars and constellations: d3-celestial. Sky images: Digitized Sky Survey (DSS2), STScI/NASA, coloured by CDS Strasbourg, for non-commercial use. Place search: © OpenStreetMap contributors. Some distances are rounded; Sun and Moon use approximate formulas.</p><p class="sub">Version 5.7, 25 December 2026</p></div></section>
 
 <aside id="obs" aria-label="Plan"><button class="x" id="obsx" aria-label="Close">×</button><h2 id="obn"></h2><p id="obi"></p><div id="obf"></div><div class="obl"><p class="sub" id="obfs"></p><p class="sub" id="obsrc" hidden>Image: DSS2 / CDS</p></div><div class="ogrid" id="obg"></div><svg id="obc" viewBox="0 0 320 112" role="img" aria-label="Height above the horizon tonight"></svg><p class="sub">Height above the horizon tonight. The pale line is the Moon.</p><div class="row2"><button class="btn main" id="obsky">Show in the sky</button><button class="btn" id="obmap">Show on the map</button></div></aside>
 
@@ -1259,19 +1260,37 @@ function nightSVG(o,J){const P=NIGHT.pts,id='n'+o.id.replace(/\W/g,''),c=TYPES[o
   T.forEach(([x,d,b])=>{x=Math.max(b?30:26,Math.min(b?370:374,x));g+=`<text x="${x.toFixed(1)}" y="228" text-anchor="middle" ${b?'class="now"':''}>${hhmm(d)}</text>`});
   const st=P.filter((_,i)=>i%4===0||i===84).map(p=>`<stop offset="${(p.m/840).toFixed(3)}" stop-color="${col(p.sun)}"/>`).join('');
   return `<svg viewBox="0 0 400 240" role="img" aria-label="Path through the night, highest at ${hhmm(J.best.p.d)}"><defs><linearGradient id="${id}s">${st}</linearGradient><linearGradient id="${id}d" x2="0" y2="1"><stop stop-color="#04060b" stop-opacity=".8"/><stop offset=".8" stop-color="#04060b" stop-opacity="0"/></linearGradient><radialGradient id="${id}o"><stop stop-color="#fff"/><stop offset=".25" stop-color="${c}"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient></defs><rect width="400" height="240" fill="url(#${id}s)"/><rect width="400" height="240" fill="url(#${id}d)"/>${g}</svg>`}
-// Real sky around the object (Digitized Sky Survey from CDS Strasbourg) with the frame of the telescope
-const HIPS=['https://alasky.cds.unistra.fr','https://alaskybis.cds.unistra.fr'],SKYIMG=new Map();
-const skyW=o=>Math.min(30,Math.max(SC.w*1.3,SC.h*2.6,(o.size?o.size[0]:0)/60*1.15));
-// Loads once per object and field of view, tries the mirror after an error or 12 seconds
-function skyImg(o){const W=skyW(o),key=o.id+W.toFixed(3);if(SKYIMG.has(key))return SKYIMG.get(key);
-  const one=h=>new Promise((ok,no)=>{const im=new Image(),t=setTimeout(()=>{im.onload=im.onerror=null;im.src='';no()},12000);im.onload=()=>{clearTimeout(t);im.naturalWidth?ok(im):no()};im.onerror=()=>{clearTimeout(t);no()};
-    im.src=`${h}/hips-image-services/hips2fits?hips=CDS%2FP%2FDSS2%2Fcolor&width=800&height=400&fov=${W.toFixed(3)}&projection=TAN&coordsys=icrs&ra=${(o.ra/RAD).toFixed(4)}&dec=${(o.dec/RAD).toFixed(4)}&format=jpg`});
-  const p=one(HIPS[0]).catch(()=>one(HIPS[1]));p.catch(()=>SKYIMG.delete(key));SKYIMG.set(key,p);return p}
+// Real sky around the object (Digitized Sky Survey, coloured by CDS Strasbourg) with the frame of the telescope.
+// The images belong to the app: one set per telescope class, see sky/list.json. Width in degrees:
+const TIERS=[['a',1.9],['b',4.3],['c',6]],HIPS=['https://alasky.cds.unistra.fr','https://alaskybis.cds.unistra.fr'],SKYIMG=new Map();
+const skySize=o=>(o.size?o.size[0]:0)/60*1.15,scNeed=()=>Math.max(SC.w*1.3,SC.h*2.6),skyW=o=>Math.min(30,Math.max(scNeed(),skySize(o)));
+const tierNow=()=>TIERS.find(t=>t[1]>=scNeed()-.001)||null;
+const skyFile=(o,t)=>'sky/'+t[0]+'/'+o.id.toLowerCase().replace(/[^a-z0-9]+/g,'-')+'.webp';
+// Resolves to the image and the width of sky it shows. A setup wider than all sets is loaded live
+function skyImg(o){const T=tierNow(),W=skyW(o),key=o.id+W.toFixed(3);if(SKYIMG.has(key))return SKYIMG.get(key);
+  const one=(src,w)=>new Promise((ok,no)=>{const im=new Image(),t=setTimeout(()=>{im.onload=im.onerror=null;im.src='';no()},12000);im.onload=()=>{clearTimeout(t);im.naturalWidth?ok({im,w}):no()};im.onerror=()=>{clearTimeout(t);no()};im.src=src});
+  const live=h=>one(`${h}/hips-image-services/hips2fits?hips=CDS%2FP%2FDSS2%2Fcolor&width=800&height=400&fov=${W.toFixed(3)}&projection=TAN&coordsys=icrs&ra=${(o.ra/RAD).toFixed(4)}&dec=${(o.dec/RAD).toFixed(4)}&format=jpg`,W);
+  const p=(T?one(skyFile(o,T),Math.min(30,Math.max(T[1],skySize(o)))):Promise.reject()).catch(()=>live(HIPS[0])).catch(()=>live(HIPS[1]));p.catch(()=>SKYIMG.delete(key));SKYIMG.set(key,p);return p}
 async function realSky(o){const box=$('obf'),W=skyW(o),w=SC.w/W*200,h=SC.h/W*200,x=100-w/2,y=50-h/2,t=Math.min(12,h*.28),X=x+w,Y=y+h;$('obsrc').hidden=true;
   box.innerHTML=`<div class="real load"><svg viewBox="0 0 200 100" aria-hidden="true"><path d="M${x} ${y+t}V${y}H${x+t}M${X-t} ${y}H${X}V${y+t}M${X} ${Y-t}V${Y}H${X-t}M${x+t} ${Y}H${x}V${Y-t}"/></svg><p>Loading the sky image</p></div>`;const d=box.firstChild;
-  try{const im=await skyImg(o);if(!d.isConnected)return;im.alt='Sky survey image of '+title(o);d.prepend(im);d.classList.remove('load');$('obsrc').hidden=false}
+  try{const {im,w:iw}=await skyImg(o);if(!d.isConnected)return;im.style.transform=`scale(${Math.max(1,iw/W).toFixed(4)})`;im.alt='Sky survey image of '+title(o);d.prepend(im);d.classList.remove('load');$('obsrc').hidden=false}
   catch(e){if(d.isConnected){d.classList.remove('load');d.classList.add('off');d.querySelector('p').textContent=navigator.onLine===false?'The sky image needs an internet connection':'The sky image cannot be loaded right now'}}}
 async function skyPreload(){for(const o of PICKS.slice())await skyImg(o).catch(()=>{})}
+// Keeps the set for the chosen telescope on the device, so the details work without internet
+const SKYC='kosmolog-sky';let skyRun=0;
+async function skyCount(){if(!('caches' in window))throw 0;const T=tierNow();if(!T)return null;const ks=await (await caches.open(SKYC)).keys(),h=new Set(ks.map(k=>new URL(k.url).pathname.split('/').slice(-3).join('/')));return OBJ.filter(o=>!h.has(skyFile(o,T)))}
+let skyAsk=0;
+async function skyStatus(){const el=$('skyst'),b=$('skyget'),q=++skyAsk;try{const miss=await skyCount();if(q!==skyAsk)return;if(!miss){el.textContent='Your field of view is wider than the stored sky images. They are loaded from the internet when you open an object.';b.hidden=true;return}
+  const n=OBJ.length-miss.length;el.textContent=miss.length?`${n} of ${OBJ.length} sky images are on this device.`:`All ${OBJ.length} sky images for your telescope are on this device. The details work without internet.`;b.hidden=!miss.length||skyRun>0;b.textContent=n?'Load the rest':'Load for offline use'}catch(e){el.textContent='This browser cannot keep sky images for offline use.';b.hidden=true}}
+async function skyStore(byHand){if(!('caches' in window)||navigator.onLine===false){if(byHand)toast('This needs an internet connection');return}const cn=navigator.connection;if(!byHand&&cn&&(cn.saveData||cn.type==='cellular'))return;
+  const run=++skyRun,T=tierNow();if(!T){skyRun=0;return}let bad=0;
+  try{const C=await caches.open(SKYC),miss=await skyCount();if(byHand&&miss.length)toast('Loading the sky images');
+    for(let i=0;i<miss.length&&bad<6;i+=4){if(run!==skyRun)return;await Promise.all(miss.slice(i,i+4).map(o=>C.add(skyFile(o,T)).catch(()=>{bad++})));if(document.body.dataset.mode==='more')skyStatus()}
+    if(run!==skyRun)return;
+    if(!bad)for(const k of await C.keys())if(!k.url.includes('/sky/'+T[0]+'/'))await C.delete(k); // keep one set only
+  }catch(e){bad++}
+  if(run!==skyRun)return;skyRun=0;if(byHand)toast(bad?'Some sky images could not be loaded. Try again later.':'All sky images are on this device');skyStatus()}
+$('skyget').onclick=()=>skyStore(true);
 
 const grp2=o=>grp(o.t);
 function tonight(){needNight();const N=NIGHT,X=m=>m/840*320,dk=N.ds;
@@ -1569,7 +1588,7 @@ $('demobtn').onclick=()=>USER.some(r=>r.demo)?dropDemo():loadDemo();$('demobtn2'
 
 // --- Place and telescope ---
 function setLoc(l,quiet){LOC={name:l.name||'My place',lat:+l.lat,lon:+l.lon,set:true};LAT=LOC.lat*RAD;LON=LOC.lon;try{localStorage.setItem('kosmolog-loc',JSON.stringify(LOC))}catch(e){}NIGHT=null;PICKS=[];placeText();refresh();if(!quiet)toast('Place set: '+LOC.name)}
-function setScope(s){SC={...s,set:true};try{localStorage.setItem('kosmolog-scope',JSON.stringify(SC))}catch(e){}if(NIGHT)OBJ.forEach(o=>o.J=null);PICKS=[];scopeUI();refresh()}
+function setScope(s){SC={...s,set:true};try{localStorage.setItem('kosmolog-scope',JSON.stringify(SC))}catch(e){}if(NIGHT)OBJ.forEach(o=>o.J=null);PICKS=[];scopeUI();refresh();skyStatus();skyStore()}
 function refresh(){const m=document.body.dataset.mode;if(m==='tonight')tonight();if(m==='sky'){needNight();tonight();skyBand();skyAt(skyM)}}
 function placeText(){document.querySelectorAll('.place').forEach(e=>e.textContent=LOC.name);const c=`${Math.abs(LOC.lat).toFixed(2)}° ${LOC.lat>=0?'N':'S'}, ${Math.abs(LOC.lon).toFixed(2)}° ${LOC.lon>=0?'E':'W'}`;$('locnow').innerHTML=`<b>${esc(LOC.name)}</b><small>${c}${LOC.set?'':', example'}</small>`;$('latin').value=LOC.lat;$('lonin').value=LOC.lon;$('namein').value=LOC.set?LOC.name:''}
 function scopeUI(){$('scsel').innerHTML=SCOPES.map(s=>`<option value="${s[0]}" ${s[0]===SC.id?'selected':''}>${s[1]}</option>`).join('');$('scown').hidden=SC.id!=='own';$('scw').value=SC.w;$('sch').value=SC.h;$('scinfo').textContent=`Field of view ${SC.w}° × ${SC.h}°`;$('scname').textContent=SC.n}
@@ -1595,7 +1614,7 @@ $('filters').addEventListener('change',e=>{const g=e.target.dataset.g,on=e.targe
 // --- Tabs ---
 function tab(t){if(ti>=0)tourEnd();while(LAY.length)layClose(LAY[0].id);clusterClose();find('');if(t!=='map')select(null);const was=document.body.dataset.mode;document.body.dataset.mode=t;document.querySelectorAll('.nav [data-tab]').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===t));
   ['tonight','mine','set'].forEach(id=>$(id).classList.toggle('open',{tonight:'tonight',mine:'photos',set:'more'}[id]===t));if(was==='sky'&&t!=='sky')skyHide();
-  if(t==='tonight'){tonight();$('tonight').scrollTop=0}else if(t==='sky')skyShow();else if(t==='photos'){$('mine').scrollTop=0}else if(t==='more')placeText();else if(was!=='map')label()}
+  if(t==='tonight'){tonight();$('tonight').scrollTop=0}else if(t==='sky')skyShow();else if(t==='photos'){$('mine').scrollTop=0}else if(t==='more'){placeText();skyStatus()}else if(was!=='map')label()}
 document.querySelector('.nav').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b)tab(b.dataset.tab)});
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>tab('map'));$('topick').onclick=()=>tab('sky');
 
@@ -1611,6 +1630,7 @@ addEventListener('resize',()=>{size();if(pOn)pDraw()});size();document.body.data
 (async()=>{const ok=await DB.open();if(!ok)toast('This browser cannot keep photos permanently (private mode?)',5000);
   $('objs2').innerHTML=[...BODYN].map(n=>`<option value="${n}">`).join('')+OBJ.map(o=>`<option value="${esc(objLabel(o.id))}">`).join('');
   let seen=false;try{seen=localStorage.getItem('kosmolog-seen')==='1'}catch(e){}if(!seen)intro=true;await loadUser();if(!seen)introStart();
+  setTimeout(()=>skyStore(),6000);
   if('serviceWorker' in navigator&&location.protocol==='https:'){const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});let rl=false;
     navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had||rl)return;rl=true;if(performance.now()<8000&&document.body.dataset.mode==='map'&&!LAY.length)location.reload();else toast('A new version is ready. Tap to load it.',12000,()=>location.reload())})}})();
 window.__k=()=>({USER,cap,TOUR,OBJ,IMG,LOC,guess,solo,sel,SPR,cam,PICKS,NIGHT,SC,judge,focusId,PINS,BPINS,ti});

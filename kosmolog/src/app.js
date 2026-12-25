@@ -172,7 +172,7 @@ $('demobtn').onclick=()=>USER.some(r=>r.demo)?dropDemo():loadDemo();$('demobtn2'
 
 // --- Place and telescope ---
 function setLoc(l,quiet){LOC={name:l.name||'My place',lat:+l.lat,lon:+l.lon,set:true};LAT=LOC.lat*RAD;LON=LOC.lon;try{localStorage.setItem('kosmolog-loc',JSON.stringify(LOC))}catch(e){}NIGHT=null;PICKS=[];placeText();refresh();if(!quiet)toast('Place set: '+LOC.name)}
-function setScope(s){SC={...s,set:true};try{localStorage.setItem('kosmolog-scope',JSON.stringify(SC))}catch(e){}if(NIGHT)OBJ.forEach(o=>o.J=null);PICKS=[];scopeUI();refresh()}
+function setScope(s){SC={...s,set:true};try{localStorage.setItem('kosmolog-scope',JSON.stringify(SC))}catch(e){}if(NIGHT)OBJ.forEach(o=>o.J=null);PICKS=[];scopeUI();refresh();skyStatus();skyStore()}
 function refresh(){const m=document.body.dataset.mode;if(m==='tonight')tonight();if(m==='sky'){needNight();tonight();skyBand();skyAt(skyM)}}
 function placeText(){document.querySelectorAll('.place').forEach(e=>e.textContent=LOC.name);const c=`${Math.abs(LOC.lat).toFixed(2)}° ${LOC.lat>=0?'N':'S'}, ${Math.abs(LOC.lon).toFixed(2)}° ${LOC.lon>=0?'E':'W'}`;$('locnow').innerHTML=`<b>${esc(LOC.name)}</b><small>${c}${LOC.set?'':', example'}</small>`;$('latin').value=LOC.lat;$('lonin').value=LOC.lon;$('namein').value=LOC.set?LOC.name:''}
 function scopeUI(){$('scsel').innerHTML=SCOPES.map(s=>`<option value="${s[0]}" ${s[0]===SC.id?'selected':''}>${s[1]}</option>`).join('');$('scown').hidden=SC.id!=='own';$('scw').value=SC.w;$('sch').value=SC.h;$('scinfo').textContent=`Field of view ${SC.w}° × ${SC.h}°`;$('scname').textContent=SC.n}
@@ -198,7 +198,7 @@ $('filters').addEventListener('change',e=>{const g=e.target.dataset.g,on=e.targe
 // --- Tabs ---
 function tab(t){if(ti>=0)tourEnd();while(LAY.length)layClose(LAY[0].id);clusterClose();find('');if(t!=='map')select(null);const was=document.body.dataset.mode;document.body.dataset.mode=t;document.querySelectorAll('.nav [data-tab]').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===t));
   ['tonight','mine','set'].forEach(id=>$(id).classList.toggle('open',{tonight:'tonight',mine:'photos',set:'more'}[id]===t));if(was==='sky'&&t!=='sky')skyHide();
-  if(t==='tonight'){tonight();$('tonight').scrollTop=0}else if(t==='sky')skyShow();else if(t==='photos'){$('mine').scrollTop=0}else if(t==='more')placeText();else if(was!=='map')label()}
+  if(t==='tonight'){tonight();$('tonight').scrollTop=0}else if(t==='sky')skyShow();else if(t==='photos'){$('mine').scrollTop=0}else if(t==='more'){placeText();skyStatus()}else if(was!=='map')label()}
 document.querySelector('.nav').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b)tab(b.dataset.tab)});
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>tab('map'));$('topick').onclick=()=>tab('sky');
 
@@ -214,6 +214,7 @@ addEventListener('resize',()=>{size();if(pOn)pDraw()});size();document.body.data
 (async()=>{const ok=await DB.open();if(!ok)toast('This browser cannot keep photos permanently (private mode?)',5000);
   $('objs2').innerHTML=[...BODYN].map(n=>`<option value="${n}">`).join('')+OBJ.map(o=>`<option value="${esc(objLabel(o.id))}">`).join('');
   let seen=false;try{seen=localStorage.getItem('kosmolog-seen')==='1'}catch(e){}if(!seen)intro=true;await loadUser();if(!seen)introStart();
+  setTimeout(()=>skyStore(),6000);
   if('serviceWorker' in navigator&&location.protocol==='https:'){const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});let rl=false;
     navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had||rl)return;rl=true;if(performance.now()<8000&&document.body.dataset.mode==='map'&&!LAY.length)location.reload();else toast('A new version is ready. Tap to load it.',12000,()=>location.reload())})}})();
 window.__k=()=>({USER,cap,TOUR,OBJ,IMG,LOC,guess,solo,sel,SPR,cam,PICKS,NIGHT,SC,judge,focusId,PINS,BPINS,ti});

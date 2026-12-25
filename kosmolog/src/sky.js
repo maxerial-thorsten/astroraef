@@ -44,19 +44,37 @@ function nightSVG(o,J){const P=NIGHT.pts,id='n'+o.id.replace(/\W/g,''),c=TYPES[o
   T.forEach(([x,d,b])=>{x=Math.max(b?30:26,Math.min(b?370:374,x));g+=`<text x="${x.toFixed(1)}" y="228" text-anchor="middle" ${b?'class="now"':''}>${hhmm(d)}</text>`});
   const st=P.filter((_,i)=>i%4===0||i===84).map(p=>`<stop offset="${(p.m/840).toFixed(3)}" stop-color="${col(p.sun)}"/>`).join('');
   return `<svg viewBox="0 0 400 240" role="img" aria-label="Path through the night, highest at ${hhmm(J.best.p.d)}"><defs><linearGradient id="${id}s">${st}</linearGradient><linearGradient id="${id}d" x2="0" y2="1"><stop stop-color="#04060b" stop-opacity=".8"/><stop offset=".8" stop-color="#04060b" stop-opacity="0"/></linearGradient><radialGradient id="${id}o"><stop stop-color="#fff"/><stop offset=".25" stop-color="${c}"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient></defs><rect width="400" height="240" fill="url(#${id}s)"/><rect width="400" height="240" fill="url(#${id}d)"/>${g}</svg>`}
-// Real sky around the object (Digitized Sky Survey from CDS Strasbourg) with the frame of the telescope
-const HIPS=['https://alasky.cds.unistra.fr','https://alaskybis.cds.unistra.fr'],SKYIMG=new Map();
-const skyW=o=>Math.min(30,Math.max(SC.w*1.3,SC.h*2.6,(o.size?o.size[0]:0)/60*1.15));
-// Loads once per object and field of view, tries the mirror after an error or 12 seconds
-function skyImg(o){const W=skyW(o),key=o.id+W.toFixed(3);if(SKYIMG.has(key))return SKYIMG.get(key);
-  const one=h=>new Promise((ok,no)=>{const im=new Image(),t=setTimeout(()=>{im.onload=im.onerror=null;im.src='';no()},12000);im.onload=()=>{clearTimeout(t);im.naturalWidth?ok(im):no()};im.onerror=()=>{clearTimeout(t);no()};
-    im.src=`${h}/hips-image-services/hips2fits?hips=CDS%2FP%2FDSS2%2Fcolor&width=800&height=400&fov=${W.toFixed(3)}&projection=TAN&coordsys=icrs&ra=${(o.ra/RAD).toFixed(4)}&dec=${(o.dec/RAD).toFixed(4)}&format=jpg`});
-  const p=one(HIPS[0]).catch(()=>one(HIPS[1]));p.catch(()=>SKYIMG.delete(key));SKYIMG.set(key,p);return p}
+// Real sky around the object (Digitized Sky Survey, coloured by CDS Strasbourg) with the frame of the telescope.
+// The images belong to the app: one set per telescope class, see sky/list.json. Width in degrees:
+const TIERS=[['a',1.9],['b',4.3],['c',6]],HIPS=['https://alasky.cds.unistra.fr','https://alaskybis.cds.unistra.fr'],SKYIMG=new Map();
+const skySize=o=>(o.size?o.size[0]:0)/60*1.15,scNeed=()=>Math.max(SC.w*1.3,SC.h*2.6),skyW=o=>Math.min(30,Math.max(scNeed(),skySize(o)));
+const tierNow=()=>TIERS.find(t=>t[1]>=scNeed()-.001)||null;
+const skyFile=(o,t)=>'sky/'+t[0]+'/'+o.id.toLowerCase().replace(/[^a-z0-9]+/g,'-')+'.webp';
+// Resolves to the image and the width of sky it shows. A setup wider than all sets is loaded live
+function skyImg(o){const T=tierNow(),W=skyW(o),key=o.id+W.toFixed(3);if(SKYIMG.has(key))return SKYIMG.get(key);
+  const one=(src,w)=>new Promise((ok,no)=>{const im=new Image(),t=setTimeout(()=>{im.onload=im.onerror=null;im.src='';no()},12000);im.onload=()=>{clearTimeout(t);im.naturalWidth?ok({im,w}):no()};im.onerror=()=>{clearTimeout(t);no()};im.src=src});
+  const live=h=>one(`${h}/hips-image-services/hips2fits?hips=CDS%2FP%2FDSS2%2Fcolor&width=800&height=400&fov=${W.toFixed(3)}&projection=TAN&coordsys=icrs&ra=${(o.ra/RAD).toFixed(4)}&dec=${(o.dec/RAD).toFixed(4)}&format=jpg`,W);
+  const p=(T?one(skyFile(o,T),Math.min(30,Math.max(T[1],skySize(o)))):Promise.reject()).catch(()=>live(HIPS[0])).catch(()=>live(HIPS[1]));p.catch(()=>SKYIMG.delete(key));SKYIMG.set(key,p);return p}
 async function realSky(o){const box=$('obf'),W=skyW(o),w=SC.w/W*200,h=SC.h/W*200,x=100-w/2,y=50-h/2,t=Math.min(12,h*.28),X=x+w,Y=y+h;$('obsrc').hidden=true;
   box.innerHTML=`<div class="real load"><svg viewBox="0 0 200 100" aria-hidden="true"><path d="M${x} ${y+t}V${y}H${x+t}M${X-t} ${y}H${X}V${y+t}M${X} ${Y-t}V${Y}H${X-t}M${x+t} ${Y}H${x}V${Y-t}"/></svg><p>Loading the sky image</p></div>`;const d=box.firstChild;
-  try{const im=await skyImg(o);if(!d.isConnected)return;im.alt='Sky survey image of '+title(o);d.prepend(im);d.classList.remove('load');$('obsrc').hidden=false}
+  try{const {im,w:iw}=await skyImg(o);if(!d.isConnected)return;im.style.transform=`scale(${Math.max(1,iw/W).toFixed(4)})`;im.alt='Sky survey image of '+title(o);d.prepend(im);d.classList.remove('load');$('obsrc').hidden=false}
   catch(e){if(d.isConnected){d.classList.remove('load');d.classList.add('off');d.querySelector('p').textContent=navigator.onLine===false?'The sky image needs an internet connection':'The sky image cannot be loaded right now'}}}
 async function skyPreload(){for(const o of PICKS.slice())await skyImg(o).catch(()=>{})}
+// Keeps the set for the chosen telescope on the device, so the details work without internet
+const SKYC='kosmolog-sky';let skyRun=0;
+async function skyCount(){if(!('caches' in window))throw 0;const T=tierNow();if(!T)return null;const ks=await (await caches.open(SKYC)).keys(),h=new Set(ks.map(k=>new URL(k.url).pathname.split('/').slice(-3).join('/')));return OBJ.filter(o=>!h.has(skyFile(o,T)))}
+let skyAsk=0;
+async function skyStatus(){const el=$('skyst'),b=$('skyget'),q=++skyAsk;try{const miss=await skyCount();if(q!==skyAsk)return;if(!miss){el.textContent='Your field of view is wider than the stored sky images. They are loaded from the internet when you open an object.';b.hidden=true;return}
+  const n=OBJ.length-miss.length;el.textContent=miss.length?`${n} of ${OBJ.length} sky images are on this device.`:`All ${OBJ.length} sky images for your telescope are on this device. The details work without internet.`;b.hidden=!miss.length||skyRun>0;b.textContent=n?'Load the rest':'Load for offline use'}catch(e){el.textContent='This browser cannot keep sky images for offline use.';b.hidden=true}}
+async function skyStore(byHand){if(!('caches' in window)||navigator.onLine===false){if(byHand)toast('This needs an internet connection');return}const cn=navigator.connection;if(!byHand&&cn&&(cn.saveData||cn.type==='cellular'))return;
+  const run=++skyRun,T=tierNow();if(!T){skyRun=0;return}let bad=0;
+  try{const C=await caches.open(SKYC),miss=await skyCount();if(byHand&&miss.length)toast('Loading the sky images');
+    for(let i=0;i<miss.length&&bad<6;i+=4){if(run!==skyRun)return;await Promise.all(miss.slice(i,i+4).map(o=>C.add(skyFile(o,T)).catch(()=>{bad++})));if(document.body.dataset.mode==='more')skyStatus()}
+    if(run!==skyRun)return;
+    if(!bad)for(const k of await C.keys())if(!k.url.includes('/sky/'+T[0]+'/'))await C.delete(k); // keep one set only
+  }catch(e){bad++}
+  if(run!==skyRun)return;skyRun=0;if(byHand)toast(bad?'Some sky images could not be loaded. Try again later.':'All sky images are on this device');skyStatus()}
+$('skyget').onclick=()=>skyStore(true);
 
 const grp2=o=>grp(o.t);
 function tonight(){needNight();const N=NIGHT,X=m=>m/840*320,dk=N.ds;

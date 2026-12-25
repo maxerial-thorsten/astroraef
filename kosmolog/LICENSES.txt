@@ -1,3 +1,12 @@
+Sky images (folder sky/)
+Digitized Sky Survey (DSS2), colour composition by CDS, Strasbourg (CDS/P/DSS2/color, Oberto A., Fernique P.), made with hips2fits.
+The Digitized Sky Surveys were produced at the Space Telescope Science Institute under U.S. Government grant NAG W-2166, based on
+photographic data from the Oschin Schmidt Telescope on Palomar Mountain and the UK Schmidt Telescope. The images are copyrighted by
+their institutions and may be used for research, education and other non-profit purposes only. Commercial use needs written permission.
+https://archive.stsci.edu/dss/copyright.html   https://archive.stsci.edu/dss/acknowledging.html
+
+----
+
 Star positions, star names and constellation lines come from d3-celestial
 https://github.com/ofrohn/d3-celestial
 
