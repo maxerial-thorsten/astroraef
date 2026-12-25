@@ -101,8 +101,9 @@ const albumIds=()=>[...new Set(USER.map(r=>r.obj))].map(id=>{const o=OBJ.find(x=
 const CHAP=[['Solar System','Close to home'],['Milky Way','Nebulae and star clusters in our own galaxy'],['Beyond','Other galaxies, each with billions of stars']];
 function albumRows(L){const R=[];let i=0,k=0;while(i<L.length){const wide=(k%3===0&&L.length!==2)||i===L.length-1;R.push(L.slice(i,i+(wide?1:2)));i+=wide?1:2;k++}return R}
 let albV=0;
-async function renderAlbum(){const v=++albV,A=albumIds();await Promise.all(A.map(({id})=>{const r=IMG[id].list[0];if(ASP.has(r.key))return;return new Promise(ok=>{const im=new Image();im.onload=()=>{ASP.set(r.key,im.naturalWidth/im.naturalHeight);ok()};im.onerror=()=>ok();im.src=r.thumb})}));if(v!==albV)return;
-  const tile=(x,one)=>{const L=IMG[x.id].list,r=L[0],a=Math.max(one?.8:.6,Math.min(2.2,ASP.get(r.key)||1));return `<button data-id="${esc(x.id)}" style="flex:${one?1:a.toFixed(3)} 1 0"><img src="${r.src}" alt="" loading="lazy" decoding="async" style="aspect-ratio:${a.toFixed(3)}"><b>${esc(objName(x.id))}</b><small>${[x.o?fmt(x.o.d):'',L.length>1?L.length+' photos':''].filter(Boolean).join(', ')||'&nbsp;'}</small></button>`};
+async function renderAlbum(){const v=++albV,A=albumIds(),pick=id=>{const L=IMG[id].list;return L.length>1&&L[0].key===USER[0].key?L[1]:L[0]}; // the cover shows the newest photo, its tile the next one
+  await Promise.all(A.map(({id})=>{const r=pick(id);if(ASP.has(r.key))return;return new Promise(ok=>{const im=new Image();im.onload=()=>{ASP.set(r.key,im.naturalWidth/im.naturalHeight);ok()};im.onerror=()=>ok();im.src=r.thumb})}));if(v!==albV)return;
+  const tile=(x,one)=>{const L=IMG[x.id].list,r=pick(x.id),a=Math.max(one?.8:.6,Math.min(2.2,ASP.get(r.key)||1));return `<button data-key="${esc(r.key)}" style="flex:${one?1:a.toFixed(3)} 1 0"><img src="${r.src}" alt="" loading="lazy" decoding="async" style="aspect-ratio:${a.toFixed(3)}">${L.length>1?`<em>${L.length} photos</em>`:''}<b>${esc(objName(x.id))}</b><small>${x.o?fmt(x.o.d):'&nbsp;'}</small></button>`};
   const cov=USER[0].obj,g0=A[0].g; // the cover is not repeated right below itself
   $('mgrid').innerHTML=CHAP.map(([n,t],g)=>{let L=A.filter(x=>x.g===g);if(g===g0&&L[0].id===cov){if(L.length===1&&IMG[cov].list.length===1)L=[];else L.push(L.shift())}return L.length?`<section class="chap"><header><h3>${n}</h3><p>${t}</p></header>${albumRows(L).map(r=>`<div class="jr">${r.map(x=>tile(x,r.length===1)).join('')}</div>`).join('')}</section>`:''}).join('')}
 function renderPhotos(){const n=USER.length,own=mineSet(),only=n>0&&own[0].demo;$('mempty').hidden=!!n;$('mfull').hidden=!n;$('pseg').hidden=!n;$('addbtn').hidden=!n;$('mstat').textContent='';if(!n)pageSeg('p');
@@ -110,7 +111,7 @@ function renderPhotos(){const n=USER.length,own=mineSet(),only=n>0&&own[0].demo;
     $('mstat').textContent=`${plural(own.length,'photo')} of ${plural(no,'object')}`+(own.length<n?`, plus ${plural(n-own.length,'sample')}`:'');
     $('mdemo').hidden=own.length===n&&!only;$('mdemo').querySelector('p').textContent=only?'These are sample photos by the astronomy club AstroRaef. Add your own and make this map yours.':'The sample photos by AstroRaef are still mixed in with yours.';renderAlbum()}
   $('datasub').textContent=n?plural(n,'photo')+' stored on this device.':'No photos stored yet.';$('demobtn').textContent=USER.some(r=>r.demo)?'Remove the sample photos':'Load sample photos';renderColl()}
-$('mgrid').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(b)viewer(IMG[b.dataset.id].list[0].key)});
+$('mgrid').addEventListener('click',e=>{const b=e.target.closest('[data-key]');if(b)viewer(b.dataset.key)});
 $('addbtn').onclick=$('addbtn2').onclick=()=>{forced=null;$('fin').click()};
 $('tourbtn').onclick=()=>{tab('map');tourGo(0)};
 function pageSeg(v){document.querySelectorAll('[data-p]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===v));$('pvp').hidden=v!=='p';$('pvc').hidden=v!=='c'}
@@ -126,20 +127,20 @@ function badges(rs){const ids=new Set(rs.map(r=>r.obj)),os=OBJ.filter(o=>ids.has
 function renderColl(){const own=mineSet(),bs=badges(own),ids=new Set(own.map(r=>r.obj)),m=[...ids].filter(isM).length;$('mcount').textContent=m;$('mdone').textContent=bs.filter(b=>b.done).length+' of '+bs.length;$('mbar').style.width=(m/110*100)+'%';
   $('mbadges').innerHTML=bs.slice().sort((a,b)=>b.done-a.done||(b.v/b.max)-(a.v/a.max)).map(b=>`<div class="badge${b.done?' done':''}">${b.i}<b>${b.n}</b><small>${b.t}${!b.done&&b.max>1?` (${b.v}/${b.max})`:''}</small></div>`).join('');
   $('malbum').innerHTML=Array.from({length:110},(_,i)=>{const id='M'+(i+1),r=own.find(r=>r.obj===id);return `<button data-id="${id}" aria-label="${esc(objLabel(id))}${r?', photographed':''}" ${r?`class="has" style="background-image:url(${r.turl})"`:''}><span>${i+1}</span></button>`}).join('')}
-$('malbum').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(!b)return;const id=b.dataset.id;if(b.classList.contains('has'))viewer(IMG[id].list[0].key);else obsOpen(id)});
+$('malbum').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(!b)return;const id=b.dataset.id;if(b.classList.contains('has'))viewer(mineSet().find(r=>r.obj===id).key);else obsOpen(id)});
 
-// --- Full-screen viewer: swipe through your photos ---
+// --- Full-screen viewer: swipe through the photos of this one object ---
 let vList=[],vCur=0;
-function viewer(key){const k0=USER.findIndex(r=>r.key===key);if(k0<0)return;const ids=albumIds().map(x=>x.id);vList=ids.flatMap(id=>USER.filter(r=>r.obj===id));vCur=vList.findIndex(r=>r.key===key);
+function viewer(key){const r0=USER.find(r=>r.key===key);if(!r0)return;vList=USER.filter(r=>r.obj===r0.obj);vCur=vList.findIndex(r=>r.key===key);
   $('vwrap').innerHTML=vList.map(r=>`<div class="sl"><img data-src="${r.url}" alt="${esc(objName(r.obj))}"></div>`).join('');$('view').classList.remove('bare');$('view').classList.add('open');document.body.classList.add('covered');layOpen('view',()=>{$('view').classList.remove('open');document.body.classList.remove('covered');$('vwrap').innerHTML=''});
   $('vwrap').scrollLeft=vCur*$('vwrap').clientWidth;vCap()}
 function vCap(){const r=vList[vCur];if(!r)return;[vCur-1,vCur,vCur+1].forEach(i=>{const im=$('vwrap').children[i]&&$('vwrap').children[i].firstChild;if(im&&!im.src)im.src=im.dataset.src});
-  const o=OBJ.find(x=>x.id===r.obj);$('vt').textContent=objName(r.obj);$('vs').textContent=[o?fmt(o.d)+' away':'',fmtWhen(r.when),r.note].filter(Boolean).join(' · ');$('vn').textContent=(vCur+1)+' / '+vList.length}
+  const o=OBJ.find(x=>x.id===r.obj);$('vt').textContent=objName(r.obj);$('vs').textContent=[o?fmt(o.d)+' away':'',fmtWhen(r.when),r.note].filter(Boolean).join(' · ');$('vn').textContent=vList.length>1?`Photo ${vCur+1} of ${vList.length}`:''}
 $('vwrap').addEventListener('scroll',()=>{const i=Math.round($('vwrap').scrollLeft/Math.max(1,$('vwrap').clientWidth));if(i!==vCur&&vList[i]){const z=$('vwrap').children[vCur];if(z)z.classList.remove('zoom');vCur=i;vCap()}},{passive:true});
 let vTap=0,vBare=0;$('vwrap').addEventListener('click',e=>{const now=Date.now(),s=e.target.closest('.sl');if(s&&now-vTap<320){s.classList.toggle('zoom');if(s.classList.contains('zoom')){const r=s.getBoundingClientRect();s.scrollLeft=(e.clientX-r.left)/r.width*(s.scrollWidth-s.clientWidth);s.scrollTop=(e.clientY-r.top)/r.height*(s.scrollHeight-s.clientHeight)}vTap=0;clearTimeout(vBare)}else{vTap=now;clearTimeout(vBare);vBare=setTimeout(()=>$('view').classList.toggle('bare'),330)}});
 addEventListener('keydown',e=>{if(!$('view').classList.contains('open'))return;const w=$('vwrap');if(e.key==='ArrowRight')w.scrollBy({left:w.clientWidth,behavior:'smooth'});if(e.key==='ArrowLeft')w.scrollBy({left:-w.clientWidth,behavior:'smooth'});if(e.key==='Escape')layClose('view')});
 $('vx').onclick=()=>layClose('view');$('vshare').onclick=()=>shareOpen(vList[vCur].key);$('vmap').onclick=()=>{const id=vList[vCur].obj;layClose('view');showOnMap(id)};
-$('vdel').onclick=async()=>{const r=vList[vCur];if(!await ask('Delete this photo?','It is removed from Kosmolog on this device. Your original file stays where it is.','Delete'))return;layClose('view');await DB.del(r.key);await loadUser();toast('Photo deleted')};
+$('vdel').onclick=async()=>{const r=vList[vCur];if(!await ask('Delete this photo?','It is removed from Kosmolog on this device. Your original file stays where it is.','Delete'))return;const i=vCur,more=vList.length>1;if(!more)layClose('view');await DB.del(r.key);await loadUser();if(more){const L=USER.filter(x=>x.obj===r.obj);viewer(L[Math.min(i,L.length-1)].key)}toast('Photo deleted')};
 
 // --- Share picture: photo, distance and place in the galaxy ---
 let shFile=null;
