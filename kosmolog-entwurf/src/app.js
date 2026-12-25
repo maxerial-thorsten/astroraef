@@ -38,7 +38,7 @@ function rebuildIMG(){IMG={};const src=USER.length||!intro?USER:GHOST.map(f=>({k
   src.forEach(r=>{(IMG[r.obj]=IMG[r.obj]||{list:[]}).list.push({src:r.url,thumb:r.turl,when:fmtWhen(r.when),note:r.note||'',key:r.key})});
   for(const id in IMG)IMG[id].src=IMG[id].list[0].src;
   cap=new Set(Object.keys(IMG).filter(id=>OBJ.some(o=>o.id===id)));TOUR=OBJ.filter(o=>cap.has(o.id)).sort((a,b)=>b.d-a.d);
-  buildPins();$('lit').textContent=cap.size?`${cap.size} of ${OBJ.length} photographed`:'';buildBodyPins();buildSprites();buildPIMG();focusId=null;PICKS=[];paint();renderPhotos();
+  buildPins();buildBodyPins();buildSprites();buildPIMG();focusId=null;PICKS=[];paint();renderPhotos();
   const m=document.body.dataset.mode;if(m==='tonight')tonight();if(sel&&ti<0&&card.classList.contains('open'))select(sel);else if(curBody)showBody(curBody)}
 
 async function decode(file){try{return await createImageBitmap(file)}catch(e){return await new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>res(im);im.onerror=()=>rej(new Error('this image format cannot be read'));im.src=u})}}
@@ -223,9 +223,9 @@ $('iown').onclick=()=>{introEnd();tab('photos')};$('idemo').onclick=()=>{introEn
 addEventListener('resize',()=>{size();if(pOn)pDraw()});size();document.body.dataset.mode='map';filters();placeText();scopeUI();
 (async()=>{const ok=await DB.open();if(!ok)toast('This browser cannot keep photos permanently (private mode?)',5000);
   $('objs2').innerHTML=[...BODYN].map(n=>`<option value="${n}">`).join('')+OBJ.map(o=>`<option value="${esc(objLabel(o.id))}">`).join('');
-  let seen=false;try{seen=localStorage.getItem('kosmolog-seen')==='1'}catch(e){}if(!seen)intro=true;await loadUser();if(!seen)introStart();else if(TOUR.length){document.body.classList.add('dawn');setTimeout(()=>document.body.classList.remove('dawn'),7000);if(TOUR[0].t==='G'){scaleOn('kosmos');VIEWS.kosmos(4200)}}
+  let seen=false;try{seen=localStorage.getItem('kosmolog-seen')==='1'}catch(e){}if(!seen)intro=true;await loadUser();if(!seen)introStart();else if(TOUR.length&&TOUR[0].t==='G'){document.body.classList.add('dawn');setTimeout(()=>document.body.classList.remove('dawn'),4300);scaleOn('kosmos');VIEWS.kosmos(4200)}
   setTimeout(()=>skyStore(),6000);
   if(false){const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});let rl=false;
     navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had||rl)return;rl=true;if(performance.now()<8000&&document.body.dataset.mode==='map'&&!LAY.length)location.reload();else toast('A new version is ready. Tap to load it.',12000,()=>location.reload())})}})();
-window.__k=()=>({USER,cap,TOUR,OBJ,IMG,LOC,guess,solo,sel,SPR,cam,PICKS,NIGHT,SC,judge,focusId,PINS,BPINS,ti,MS,VIEWS,select,rebuildIMG,setUser:u=>{USER=u;rebuildIMG()}});
+window.__k=()=>({USER,cap,TOUR,OBJ,IMG,LOC,guess,solo,sel,SPR,cam,PICKS,NIGHT,SC,judge,focusId,PINS,BPINS,ti,MS,setUser:u=>{USER=u;rebuildIMG()}});
 VIEWS.mw(1);requestAnimationFrame(loop);

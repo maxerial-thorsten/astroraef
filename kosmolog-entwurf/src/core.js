@@ -101,23 +101,9 @@ const DISK=[];let BULGE=null,MWCV=null,MWP=null;const ARMS=[[33.5,1],[21.5,.55],
 const OG=new THREE.BufferGeometry(),OP=new Float32Array(OBJ.length*3),OC=new Float32Array(OBJ.length*3),OS=new Float32Array(OBJ.length);
 OBJ.forEach((o,i)=>OP.set([o.pos.x,o.pos.y,o.pos.z],i*3));
 OG.setAttribute('position',new THREE.BufferAttribute(OP,3));OG.setAttribute('color',new THREE.BufferAttribute(OC,3));OG.setAttribute('size',new THREE.BufferAttribute(OS,1));
-// Every object is a tiny drawing of its kind: galaxies in four tilts, nebula, planetary nebula, open and globular cluster
-const OK=new Float32Array(OBJ.length),OR=new Float32Array(OBJ.length);
-OBJ.forEach((o,i)=>{let h=7;for(const c of o.id)h=(h*31+c.charCodeAt(0))%9973;OR[i]=h%628/100;const q=o.size&&o.size[0]?(o.size[1]||o.size[0])/o.size[0]:.7;OK[i]=o.t==='G'?(q>.8?0:q>.52?1:q>.32?2:3):o.t==='P'?5:o.t==='O'||o.t==='X'?6:o.t==='K'?7:4});
-OG.setAttribute('kind',new THREE.BufferAttribute(OK,1));OG.setAttribute('rot',new THREE.BufferAttribute(OR,1));
-const GLY=(()=>{const N=96,cv=document.createElement('canvas');cv.width=N*4;cv.height=N*2;const c=cv.getContext('2d'),im=c.createImageData(N*4,N*2),D=im.data;let sd=5;const rn=()=>(sd=(sd*16807)%2147483647)/2147483647,T=new Float32Array(4096).map(rn),nz=(x,y)=>{const i=Math.floor(x),j=Math.floor(y),f=x-i,h=y-j,q=(a,b)=>T[(a&63)+(b&63)*64];return (q(i,j)*(1-f)+q(i+1,j)*f)*(1-h)+(q(i,j+1)*(1-f)+q(i+1,j+1)*f)*h};
-  const st=[...Array(26)].map(()=>{const a=rn()*6.283,r=Math.pow(rn(),.8)*.72;return [Math.cos(a)*r,Math.sin(a)*r,.02+rn()*.05]});
-  for(let k=0;k<8;k++)for(let y=0;y<N;y++)for(let x=0;x<N;x++){const X=(x+.5)/N*2-1,Y=(y+.5)/N*2-1,R=Math.hypot(X,Y);let v=0;
-    if(k<4){const t=[.92,.6,.36,.2][k],Z=Y/t,r=Math.hypot(X,Z)+1e-3,a=Math.atan2(Z,X),A=Math.pow(.5+.5*Math.cos(a*2-Math.log(r)*4),1.6);v=Math.exp(-r*r*3.2)*(.3+A*1.1)+Math.exp(-Math.pow(Math.hypot(X,Y)/.15,1.5))*1.3}
-    else if(k===4)v=Math.exp(-R*R*3.6)*Math.pow(nz(X*4+9,Y*4+9)*.65+nz(X*9+3,Y*9+3)*.35,1.7)*2.7;
-    else if(k===5)v=Math.exp(-Math.pow((R-.36)/.13,2))*.9+Math.exp(-R*R*160)*.8;
-    else if(k===6)st.forEach(p=>{const d=(X-p[0])**2+(Y-p[1])**2;v+=Math.exp(-d/(p[2]*p[2]*1.6))});
-    else v=Math.exp(-R*R*9)*(.55+nz(X*16+20,Y*16+20)*.9)+Math.exp(-R*R*40)*.8;
-    v*=Math.min(1,Math.max(0,(1-R)*5));const o=((Math.floor(k/4)*N+y)*N*4+(k%4)*N+x)*4;D[o]=D[o+1]=D[o+2]=255;D[o+3]=255*(1-Math.exp(-v*1.5))}
-  c.putImageData(im,0,0);const t=new THREE.CanvasTexture(cv);t.flipY=false;t.premultiplyAlpha=false;return t})();
-const OM=new THREE.ShaderMaterial({uniforms:{pr:{value:renderer.getPixelRatio()},h:{value:800},far:{value:0},dim:{value:0},map:{value:GLY}},transparent:true,depthWrite:false,depthTest:false,
-  vertexShader:'attribute float size;attribute vec3 color;attribute float kind;attribute float rot;varying vec3 vC;varying float vK;varying float vR;varying float vA;uniform float pr;uniform float h;uniform float far;uniform float dim;void main(){vC=color;vK=kind;vR=rot;vec4 mv=modelViewMatrix*vec4(position,1.);float l=length(position),mw=1.-step(100.,l),g=kind<3.5?1.:0.;float s=abs(size)*h*.96/max(.001,-mv.z);s=mix(clamp(s,4.,15.),clamp(s,9.,30.),g);if(size<0.)s=max(s*1.3,26.);vA=(1.-mw*far)*(1.-dim*.75);gl_PointSize=size==0.?0.:s*pr*vA;gl_Position=projectionMatrix*mv;}',
-  fragmentShader:'uniform sampler2D map;varying vec3 vC;varying float vK;varying float vR;varying float vA;void main(){vec2 p=gl_PointCoord-.5;float c=cos(vR),s=sin(vR);p=vec2(p.x*c-p.y*s,p.x*s+p.y*c)+.5;if(p.x<.01||p.y<.01||p.x>.99||p.y>.99)discard;float k=floor(vK+.5);vec2 u=(vec2(mod(k,4.),floor(k/4.))+p)*vec2(.25,.5);float a=texture2D(map,u).a*vA;if(a<.01)discard;gl_FragColor=vec4(vC*(1.+a*.35),a);}'});
+const OM=new THREE.ShaderMaterial({uniforms:{pr:{value:renderer.getPixelRatio()},far:{value:0}},transparent:true,depthWrite:false,depthTest:false,
+  vertexShader:'attribute float size;attribute vec3 color;varying vec3 vC;uniform float pr;uniform float far;void main(){vC=color;gl_PointSize=size*pr*(1.-(1.-step(100.,length(position)))*far);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader:'varying vec3 vC;void main(){vec2 d=gl_PointCoord-.5;float r=length(d);if(r>.5)discard;float a=smoothstep(.5,.15,r)+.6*smoothstep(.14,.0,r);gl_FragColor=vec4(vC,a);}'});
 scene.add(new THREE.Points(OG,OM));
 let sel=null;
 
