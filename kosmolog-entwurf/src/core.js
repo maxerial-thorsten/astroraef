@@ -34,7 +34,7 @@ function dot(){const c=document.createElement('canvas');c.width=c.height=64;cons
 const DOT=dot();
 
 // Milchstrasse: gemalte Scheibe (Draufsicht) plus 3D-Sterne für Tiefe
-const DISK=[];let BULGE=null,MWCV=null,MWP=null;const ARMS=[[33.5,1],[21.5,.55],[16,1],[12,.5]],PITCH=Math.tan(12*Math.PI/180),BAR=-27*Math.PI/180;
+const DISK=[];let BULGE=null,MWCV=null;const ARMS=[[33.5,1],[21.5,.55],[16,1],[12,.5]],PITCH=Math.tan(12*Math.PI/180),BAR=-27*Math.PI/180;
 (function(){
   const S=innerWidth<700?1024:1536,SPAN=120,cv=document.createElement('canvas');cv.width=cv.height=S;const c=cv.getContext('2d'),im=c.createImageData(S,S),D=im.data;
   const NG=200,NZ=new Float32Array(NG*NG);for(let i=0;i<NZ.length;i++)NZ[i]=Math.random();
@@ -88,7 +88,7 @@ const DISK=[];let BULGE=null,MWCV=null,MWP=null;const ARMS=[[33.5,1],[21.5,.55],
     else{const r=5+Math.random()*40,t=Math.random()*6.283;x=r*Math.cos(t);y=r*Math.sin(t);z=g()*1.4;col=[.55,.55,.55]}
     const p=v3([x,y,z]),b=.35+Math.random()*.65;P.set([p.x,p.y,p.z],i*3);C.set(col.map(c=>c*b),i*3)}
   const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.BufferAttribute(P,3));G.setAttribute('color',new THREE.BufferAttribute(C,3));
-  scene.add(MWP=new THREE.Points(G,new THREE.ShaderMaterial({uniforms:{pr:{value:renderer.getPixelRatio()},h:{value:800}},transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+  scene.add(new THREE.Points(G,new THREE.ShaderMaterial({uniforms:{pr:{value:renderer.getPixelRatio()},h:{value:800}},transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
     vertexShader:'attribute vec3 color;varying vec3 vC;varying float vA;uniform float pr;uniform float h;void main(){vec4 mv=modelViewMatrix*vec4(position,1.);float s=.4*h/-mv.z;vA=.45*clamp(s/1.2,.12,1.)*smoothstep(.0,.6,-mv.z);vC=color;gl_PointSize=clamp(s,1.,2.6)*pr;gl_Position=projectionMatrix*mv;}',
     fragmentShader:'varying vec3 vC;varying float vA;void main(){float r=length(gl_PointCoord-.5);if(r>.5)discard;gl_FragColor=vec4(vC*vA*smoothstep(.5,.0,r),1.);}'})));
   // Hintergrundsterne
@@ -101,8 +101,8 @@ const DISK=[];let BULGE=null,MWCV=null,MWP=null;const ARMS=[[33.5,1],[21.5,.55],
 const OG=new THREE.BufferGeometry(),OP=new Float32Array(OBJ.length*3),OC=new Float32Array(OBJ.length*3),OS=new Float32Array(OBJ.length);
 OBJ.forEach((o,i)=>OP.set([o.pos.x,o.pos.y,o.pos.z],i*3));
 OG.setAttribute('position',new THREE.BufferAttribute(OP,3));OG.setAttribute('color',new THREE.BufferAttribute(OC,3));OG.setAttribute('size',new THREE.BufferAttribute(OS,1));
-const OM=new THREE.ShaderMaterial({uniforms:{pr:{value:renderer.getPixelRatio()},far:{value:0}},transparent:true,depthWrite:false,depthTest:false,
-  vertexShader:'attribute float size;attribute vec3 color;varying vec3 vC;uniform float pr;uniform float far;void main(){vC=color;gl_PointSize=size*pr*(1.-(1.-step(100.,length(position)))*far);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+const OM=new THREE.ShaderMaterial({uniforms:{pr:{value:renderer.getPixelRatio()}},transparent:true,depthWrite:false,depthTest:false,
+  vertexShader:'attribute float size;attribute vec3 color;varying vec3 vC;uniform float pr;void main(){vC=color;gl_PointSize=size*pr;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
   fragmentShader:'varying vec3 vC;void main(){vec2 d=gl_PointCoord-.5;float r=length(d);if(r>.5)discard;float a=smoothstep(.5,.15,r)+.6*smoothstep(.14,.0,r);gl_FragColor=vec4(vC,a);}'});
 scene.add(new THREE.Points(OG,OM));
 let sel=null;
