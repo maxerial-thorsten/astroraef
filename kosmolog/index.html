@@ -96,7 +96,7 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:7px 14px;margin:14px 0;font-s
 .more{display:none;min-height:40px;border:0;background:none;color:var(--acc);font-size:14px;font-weight:500;padding:0}
 #card .row2{margin-top:4px}
 #card.mini .cbody{display:none}#card.mini.has .chead{display:grid;grid-template-columns:84px 1fr;gap:14px;align-items:center}#card.mini #chero{height:84px;margin:0}#card.mini #chero span{display:none}
-.solo #cton,.solo .more{display:none!important}.solo #card .row2{margin-top:14px}
+
 #gal{left:50%;transform:translateX(-50%);bottom:calc(var(--nav) + var(--sb) + 10px);width:min(560px,calc(100% - 16px));animation:none!important}#gal h3{font-size:15px;margin:0 40px 12px 0}
 #strip{display:flex;gap:10px;overflow-x:auto;padding-bottom:4px}#strip button{flex:none;width:112px;border:0;padding:0;background:none;text-align:left;font-size:13px;font-weight:500;line-height:1.25}#strip img{width:112px;height:112px;border-radius:12px;object-fit:cover;display:block;margin-bottom:6px}
 
@@ -196,11 +196,14 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:7px 14px;margin:14px 0;font-s
 @media(max-width:760px){.page{--pp:16px}}
 
 /* The card hides the map behind it, and the cross stays readable on a photo */
-#card,#gal{background:#0b101b}
+/* Not fully opaque and clipped: with an opaque scrolling card Chrome drops the 3D picture above it */
+#card,#gal{background:rgba(11,16,27,.985);clip-path:inset(0 round 18px)}
 #card.has:not(.mini)>.x{top:22px;right:22px;width:40px;height:40px;border-radius:50%;background:rgba(4,6,11,.72);color:#fff}
 @media(max-width:760px){#card.has:not(.mini)>.x{top:27px;right:23px}}
 #vn{display:inline-block;background:rgba(4,6,11,.72);color:#fff;border-radius:99px;padding:3px 11px}#vn:empty{display:none}
 #mgrid .chap:first-child{margin-top:24px}.jr.one{width:calc(50% - 5px)}#mdemo{margin-top:30px}
+@media(max-width:760px){.solo #card:not(.mini){max-height:48vh;max-height:48dvh}.solo #card:not(.mini) #chero{display:none}}
+@media(max-width:760px){.solo #card.has:not(.mini)>.x{top:12px;right:12px;background:none;color:var(--mute)}}
 </style>
 </head>
 <body>
@@ -257,7 +260,7 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:7px 14px;margin:14px 0;font-s
 <h3 class="sec">Show</h3><div class="box" id="filters"></div>
 <h3 class="sec">Your photos</h3><div class="box"><p class="sub" id="datasub"></p><p class="sub">They exist only on this device. A backup keeps them safe.</p><div class="row2"><button class="btn" id="expbtn">Create backup</button><button class="btn" id="impbtn">Restore</button></div><button class="btn wide" id="demobtn"></button><button class="btn wide danger" id="wipebtn">Delete all photos</button></div>
 <div id="instsec"><h3 class="sec">Install</h3><div class="box"><button class="btn wide main" id="instbtn" hidden>Install Kosmolog</button><p class="sub" id="insthint">iPhone: in Safari tap Share, then Add to Home Screen. Android: open the browser menu and tap Install app.</p></div></div>
-<h3 class="sec">About</h3><div class="box"><p class="brand"><img src="logo-s.png?v=55" alt="" width="34" height="34">Kosmolog</p><button class="btn wide" id="introbtn">Watch the introduction again</button><p class="sub">Kosmolog is a project of the astronomy club AstroRaef. Object data: Messier and Caldwell lists (Wikipedia), OpenNGC, Stellarium. Stars and constellations: d3-celestial. Sky images: Digitized Sky Survey (DSS2), STScI/NASA, coloured by CDS Strasbourg, for non-commercial use. Place search: © OpenStreetMap contributors. Some distances are rounded; Sun and Moon use approximate formulas.</p><p class="sub">Version 5.12, 25 December 2026</p></div></section>
+<h3 class="sec">About</h3><div class="box"><p class="brand"><img src="logo-s.png?v=55" alt="" width="34" height="34">Kosmolog</p><button class="btn wide" id="introbtn">Watch the introduction again</button><p class="sub">Kosmolog is a project of the astronomy club AstroRaef. Object data: Messier and Caldwell lists (Wikipedia), OpenNGC, Stellarium. Stars and constellations: d3-celestial. Sky images: Digitized Sky Survey (DSS2), STScI/NASA, coloured by CDS Strasbourg, for non-commercial use. Place search: © OpenStreetMap contributors. Some distances are rounded; Sun and Moon use approximate formulas.</p><p class="sub">Version 5.13, 25 December 2026</p></div></section>
 
 <aside id="obs" aria-label="Plan"><button class="x" id="obsx" aria-label="Close">×</button><h2 id="obn"></h2><p id="obi"></p><div id="obf"></div><div class="obl"><p class="sub" id="obfs"></p><p class="sub" id="obsrc" hidden>Image: DSS2 / CDS</p></div><div class="ogrid" id="obg"></div><svg id="obc" viewBox="0 0 320 118" role="img" aria-label="Height above the horizon tonight"></svg><p class="sub">Height above the horizon tonight. The pale line is the Moon.</p><div class="row2"><button class="btn main" id="obsky">Show in the sky</button><button class="btn" id="obmap">Show on the map</button></div></aside>
 
@@ -1175,10 +1178,11 @@ let sprT=0;function sprites(now){const sk=1-Math.exp(-Math.min(200,now-sprT)/130
 // Object card
 const card=$('card');
 function setSolo(id){solo=id;cam.layers.set(id?1:0);document.body.classList.toggle('solo',!!id);$('cfly').textContent=id?'Show all':'Fly there'}
-function mini(m){card.classList.toggle('mini',m);$('cmore').textContent=m?'More about it':'Show less';if(!m)card.scrollTop=0;offs()}
-function soloFly(o){const sp=SPR.find(s=>s.userData.id===o.id);if(!sp)return false;if(mobile())mini(true);setSolo(o.id);
-  const m=mobile(),T=TANF(),fh=m?Math.max(.3,(innerHeight-card.offsetHeight-150)/innerHeight):.8,fw=m?.96:Math.max(.4,(innerWidth-card.offsetWidth-80)/innerWidth);
-  goTo(o.pos,Math.max(sp.scale.y/(2*T*fh),sp.scale.x/(2*T*cam.aspect*fw)),null,1600);return true}
+function mini(m){card.classList.toggle('mini',m);$('cmore').textContent=m?'More about it':'Show less';if(!m)card.scrollTop=0;offs();if(solo&&sel&&mobile())soloFit(sel,450)}
+// At an object: its picture above, everything about it below. Pushing the card down gives the picture the whole screen
+function soloFit(o,dur){const sp=SPR.find(s=>s.userData.id===o.id);if(!sp)return;const m=mobile(),T=TANF(),z=sp.userData.sky?1.2:1,fh=m?Math.max(.25,(innerHeight-card.offsetHeight-150)/innerHeight)*z:.8,fw=m?.96*z:Math.max(.4,(innerWidth-card.offsetWidth-80)/innerWidth);
+  goTo(o.pos,Math.max(sp.scale.y/(2*T*fh),sp.scale.x/(2*T*cam.aspect*fw)),null,dur)}
+function soloFly(o){if(!SPR.some(s=>s.userData.id===o.id))return false;setSolo(o.id);if(mobile())mini(false);soloFit(o,1600);return true}
 function heroOf(key,label){const im=IMG[key],h=$('chero');h.hidden=!im;$('cshare').hidden=!im;card.classList.toggle('has',!!im);if(!im)return;
   h.querySelector('img').src=im.list[0].src;h.querySelector('img').alt=label+', your photo';h.querySelector('span').textContent=im.list.length>1?im.list.length+' photos':'';h.onclick=()=>viewer(im.list[0].key)}
 const rowsHTML=r=>r.map(r=>`<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('');
@@ -1209,7 +1213,7 @@ $('cmore').onclick=$('cgrab').onclick=()=>mini(!card.classList.contains('mini'))
 document.querySelector('.ctxt').onclick=()=>{if(card.classList.contains('mini'))mini(false)};
 // Pull the strip up for more, push it down to make it small or close it
 {let y0=null;card.addEventListener('touchstart',e=>{y0=card.scrollTop<=0?e.touches[0].clientY:null},{passive:true});card.addEventListener('touchend',e=>{if(y0===null||!mobile())return;const d=e.changedTouches[0].clientY-y0,m=card.classList.contains('mini');y0=null;if(m&&d<-24)mini(false);else if(!m&&d>50&&card.scrollTop<=0)mini(true);else if(m&&d>30)select(null)},{passive:true})}
-$('cfly').onclick=()=>{if(!sel&&curBody){goTo(curBody.p().clone(),curBody.fd||.12,curBody===SGR?BHDIR():null,1200);return}if(!sel)return;if(solo){frame(sel);return}if(!soloFly(sel))skyFly(sel)};
+$('cfly').onclick=()=>{if(!sel&&curBody){goTo(curBody.p().clone(),curBody.fd||.12,curBody===SGR?BHDIR():null,1200);return}if(!sel)return;if(solo){setSolo(null);if(mobile())mini(true);frame(sel);return}if(!soloFly(sel))skyFly(sel)};
 $('cadd').onclick=()=>{const id=sel?sel.id:curBody?curBody.n:null;if(id)addTo(id)};
 $('cshare').onclick=()=>{const id=sel?sel.id:curBody?curBody.n:null;if(id&&IMG[id])shareOpen(IMG[id].list[0].key)};
 

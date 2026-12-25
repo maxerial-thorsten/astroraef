@@ -75,7 +75,7 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:7px 14px;margin:14px 0;font-s
 .more{display:none;min-height:40px;border:0;background:none;color:var(--acc);font-size:14px;font-weight:500;padding:0}
 #card .row2{margin-top:4px}
 #card.mini .cbody{display:none}#card.mini.has .chead{display:grid;grid-template-columns:84px 1fr;gap:14px;align-items:center}#card.mini #chero{height:84px;margin:0}#card.mini #chero span{display:none}
-.solo #cton,.solo .more{display:none!important}.solo #card .row2{margin-top:14px}
+
 #gal{left:50%;transform:translateX(-50%);bottom:calc(var(--nav) + var(--sb) + 10px);width:min(560px,calc(100% - 16px));animation:none!important}#gal h3{font-size:15px;margin:0 40px 12px 0}
 #strip{display:flex;gap:10px;overflow-x:auto;padding-bottom:4px}#strip button{flex:none;width:112px;border:0;padding:0;background:none;text-align:left;font-size:13px;font-weight:500;line-height:1.25}#strip img{width:112px;height:112px;border-radius:12px;object-fit:cover;display:block;margin-bottom:6px}
 
@@ -175,8 +175,11 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:7px 14px;margin:14px 0;font-s
 @media(max-width:760px){.page{--pp:16px}}
 
 /* The card hides the map behind it, and the cross stays readable on a photo */
-#card,#gal{background:#0b101b}
+/* Not fully opaque and clipped: with an opaque scrolling card Chrome drops the 3D picture above it */
+#card,#gal{background:rgba(11,16,27,.985);clip-path:inset(0 round 18px)}
 #card.has:not(.mini)>.x{top:22px;right:22px;width:40px;height:40px;border-radius:50%;background:rgba(4,6,11,.72);color:#fff}
 @media(max-width:760px){#card.has:not(.mini)>.x{top:27px;right:23px}}
 #vn{display:inline-block;background:rgba(4,6,11,.72);color:#fff;border-radius:99px;padding:3px 11px}#vn:empty{display:none}
 #mgrid .chap:first-child{margin-top:24px}.jr.one{width:calc(50% - 5px)}#mdemo{margin-top:30px}
+@media(max-width:760px){.solo #card:not(.mini){max-height:48vh;max-height:48dvh}.solo #card:not(.mini) #chero{display:none}}
+@media(max-width:760px){.solo #card.has:not(.mini)>.x{top:12px;right:12px;background:none;color:var(--mute)}}

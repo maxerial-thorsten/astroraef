@@ -121,10 +121,11 @@ let sprT=0;function sprites(now){const sk=1-Math.exp(-Math.min(200,now-sprT)/130
 // Object card
 const card=$('card');
 function setSolo(id){solo=id;cam.layers.set(id?1:0);document.body.classList.toggle('solo',!!id);$('cfly').textContent=id?'Show all':'Fly there'}
-function mini(m){card.classList.toggle('mini',m);$('cmore').textContent=m?'More about it':'Show less';if(!m)card.scrollTop=0;offs()}
-function soloFly(o){const sp=SPR.find(s=>s.userData.id===o.id);if(!sp)return false;if(mobile())mini(true);setSolo(o.id);
-  const m=mobile(),T=TANF(),fh=m?Math.max(.3,(innerHeight-card.offsetHeight-150)/innerHeight):.8,fw=m?.96:Math.max(.4,(innerWidth-card.offsetWidth-80)/innerWidth);
-  goTo(o.pos,Math.max(sp.scale.y/(2*T*fh),sp.scale.x/(2*T*cam.aspect*fw)),null,1600);return true}
+function mini(m){card.classList.toggle('mini',m);$('cmore').textContent=m?'More about it':'Show less';if(!m)card.scrollTop=0;offs();if(solo&&sel&&mobile())soloFit(sel,450)}
+// At an object: its picture above, everything about it below. Pushing the card down gives the picture the whole screen
+function soloFit(o,dur){const sp=SPR.find(s=>s.userData.id===o.id);if(!sp)return;const m=mobile(),T=TANF(),z=sp.userData.sky?1.2:1,fh=m?Math.max(.25,(innerHeight-card.offsetHeight-150)/innerHeight)*z:.8,fw=m?.96*z:Math.max(.4,(innerWidth-card.offsetWidth-80)/innerWidth);
+  goTo(o.pos,Math.max(sp.scale.y/(2*T*fh),sp.scale.x/(2*T*cam.aspect*fw)),null,dur)}
+function soloFly(o){if(!SPR.some(s=>s.userData.id===o.id))return false;setSolo(o.id);if(mobile())mini(false);soloFit(o,1600);return true}
 function heroOf(key,label){const im=IMG[key],h=$('chero');h.hidden=!im;$('cshare').hidden=!im;card.classList.toggle('has',!!im);if(!im)return;
   h.querySelector('img').src=im.list[0].src;h.querySelector('img').alt=label+', your photo';h.querySelector('span').textContent=im.list.length>1?im.list.length+' photos':'';h.onclick=()=>viewer(im.list[0].key)}
 const rowsHTML=r=>r.map(r=>`<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('');
@@ -155,7 +156,7 @@ $('cmore').onclick=$('cgrab').onclick=()=>mini(!card.classList.contains('mini'))
 document.querySelector('.ctxt').onclick=()=>{if(card.classList.contains('mini'))mini(false)};
 // Pull the strip up for more, push it down to make it small or close it
 {let y0=null;card.addEventListener('touchstart',e=>{y0=card.scrollTop<=0?e.touches[0].clientY:null},{passive:true});card.addEventListener('touchend',e=>{if(y0===null||!mobile())return;const d=e.changedTouches[0].clientY-y0,m=card.classList.contains('mini');y0=null;if(m&&d<-24)mini(false);else if(!m&&d>50&&card.scrollTop<=0)mini(true);else if(m&&d>30)select(null)},{passive:true})}
-$('cfly').onclick=()=>{if(!sel&&curBody){goTo(curBody.p().clone(),curBody.fd||.12,curBody===SGR?BHDIR():null,1200);return}if(!sel)return;if(solo){frame(sel);return}if(!soloFly(sel))skyFly(sel)};
+$('cfly').onclick=()=>{if(!sel&&curBody){goTo(curBody.p().clone(),curBody.fd||.12,curBody===SGR?BHDIR():null,1200);return}if(!sel)return;if(solo){setSolo(null);if(mobile())mini(true);frame(sel);return}if(!soloFly(sel))skyFly(sel)};
 $('cadd').onclick=()=>{const id=sel?sel.id:curBody?curBody.n:null;if(id)addTo(id)};
 $('cshare').onclick=()=>{const id=sel?sel.id:curBody?curBody.n:null;if(id&&IMG[id])shareOpen(IMG[id].list[0].key)};
 
