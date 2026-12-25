@@ -38,14 +38,15 @@ function bodyPins(placed,free){const W=innerWidth,H=innerHeight,on=showPics&&sol
     const cost=k=>{const [dx,dy]=BDIR[k],x=s[0]+dx,y=s[1]+dy;return (x<30||x>W-30||y<92||y>bot-50||!free(x,y+9,58,74)?100:0)+pts.filter(q=>Math.abs(q[0]-x)<32&&q[1]>y-32&&q[1]<y+46).length*10+(k===p.c?0:3)+k*.1};
     let best=p.c,bc=cost(p.c);if(bc>=10)BDIR.forEach((_,k)=>{const c=cost(k);if(c<bc){bc=c;best=k}});p.c=best;const [dx,dy,r,a]=BDIR[best];p.cx=s[0]+dx;p.cy=s[1]+dy;placed.push([p.cx,p.cy+9,54,72]);
     p.el.style.display='';p.el.style.transform=`translate(${s[0].toFixed(1)}px,${s[1].toFixed(1)}px)`;const st=p.el.style;st.setProperty('--dx',dx.toFixed(1)+'px');st.setProperty('--dy',dy.toFixed(1)+'px');st.setProperty('--r',(r-24)+'px');st.setProperty('--a',a+'deg');p.el.classList.toggle('on',curBody===p.b)})}
+const W0=()=>innerWidth;
 function label(){
-  const d=cam.position.distanceTo(ctl.target),placed=[],W=innerWidth,H=innerHeight,nr=d<150;
+  const d=cam.position.distanceTo(ctl.target),placed=intro||ti>=0?[]:[[mobile()?104:150,34,mobile()?208:300,64],[W0()-30,34,70,64]],W=innerWidth,H=innerHeight,nr=d<150;
   const free=(x,y,w,h)=>!placed.some(r=>Math.abs(r[0]-x)<(w+r[2])/2&&Math.abs(r[1]-y)<(h+r[3])/2);
   const show=(el,s,t)=>{if(s){el.style.display='';el.style.transform=`translate(${s[0].toFixed(1)}px,${s[1].toFixed(1)}px) translate(-50%,${t})`}else el.style.display='none'};
   // pins first
   PINS.forEach(p=>{p.on=false;p.members=[p.o]});const lead=[];
   if(showPics&&solOp<.2&&bhOp<.6)for(const p of PINS.slice().sort((a,b)=>(b.o===sel)-(a.o===sel))){if(!vis[grp(p.o.t)]||(ti>=0&&sel&&p.o.pos.distanceTo(sel.pos)<cam.position.distanceTo(sel.pos)*.6))continue;const sp=SPR.find(s=>s.userData.id===p.o.id);if(sp&&sp.userData.op>.4)continue;
-    const s=scr(p.o.pos);if(!s||s[0]<-30||s[0]>W+30||s[1]<(intro?60:118)||s[1]>H+60)continue;const near=lead.find(q=>Math.hypot(q.x-s[0],q.y-s[1])<48);
+    const s=scr(p.o.pos);if(!s||s[0]<-30||s[0]>W+30||s[1]<(intro?60:118)||s[1]>H+60||(mobile()&&!intro&&ti<0&&!cardOpen()&&s[1]>H-112))continue;const near=lead.find(q=>Math.hypot(q.x-s[0],q.y-s[1])<48);
     if(near){near.members.push(p.o);continue}p.x=s[0];p.y=s[1];p.on=true;lead.push(p)}
   lead.forEach(p=>placed.push([p.x,p.y-33,50,56]));
   PINS.forEach(p=>{show(p.el,p.on?[p.x,p.y]:null,'-100%');if(!p.on)return;p.el.classList.toggle('on',p.o===sel);const n=p.members.length;p.b.textContent=n>1?n:'';p.b.style.display=n>1?'':'none';
@@ -71,7 +72,24 @@ function goTo(target,dist,dir,dur){const t=target.clone(),off=(dir||cam.position
 const vfit=()=>Math.max(1,.9/(innerWidth/innerHeight));
 const VIEWS={kosmos:(d)=>goTo(new THREE.Vector3(0,60,0),1500*vfit(),new THREE.Vector3(0,.75,.66),d),mw:(d)=>goTo(new THREE.Vector3(0,0,0),105*vfit(),new THREE.Vector3(0,.68,.73),d),sonne:(d)=>goTo(sunP,9*vfit(),new THREE.Vector3(.3,.55,.78),d),erde:(d)=>goTo(sunP,.9*vfit(),new THREE.Vector3(.2,.7,.68),d)};
 const scaleOn=v=>document.querySelectorAll('[data-v]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===v));
-document.querySelectorAll('[data-v]').forEach(b=>b.addEventListener('click',()=>{select(null);scaleOn(b.dataset.v);VIEWS[b.dataset.v]()}));
+// The line at the bottom is a zoom: tap a place, or slide along to travel without steps
+const SCL=$('scale'),SV=['erde','sonne','mw','kosmos'],SD=[.9,9,105,1500],ST=[()=>sunP,()=>sunP,()=>new THREE.Vector3(),()=>new THREE.Vector3(0,60,0)];
+const WHERE={erde:['Earth','Sun, Moon and planets'],sonne:['Nearby','A few thousand light-years around us'],mw:['Milky Way','100,000 light-years across'],kosmos:['Universe','Millions of light-years away']};
+const spOf=dd=>{const n=dd/vfit();if(n<=SD[0])return 0;for(let i=0;i<3;i++)if(n<SD[i+1])return i+Math.log(n/SD[i])/Math.log(SD[i+1]/SD[i]);return 3};
+function spSet(p){fly=null;p=Math.max(0,Math.min(3,p));const i=Math.min(2,Math.floor(p)),f=p-i,t=ST[i]().clone().lerp(ST[i+1](),f),dir=cam.position.clone().sub(ctl.target).normalize();ctl.target.copy(t);cam.position.copy(t).add(dir.multiplyScalar(SD[i]*Math.pow(SD[i+1]/SD[i],f)*vfit()))}
+function goView(v){select(null);scaleOn(v);VIEWS[v]()}
+let sT=null,sDrag=null;function scaleUse(ms){SCL.classList.add('use');clearTimeout(sT);if(ms)sT=setTimeout(()=>SCL.classList.remove('use'),ms)}
+const sP=x=>{const r=SCL.getBoundingClientRect();return (x-r.left)/r.width*4-.5};
+SCL.addEventListener('pointerdown',e=>{sDrag={x:e.clientX,m:false};SCL.setPointerCapture(e.pointerId);scaleUse()});
+SCL.addEventListener('pointermove',e=>{if(!sDrag)return;if(Math.abs(e.clientX-sDrag.x)>6)sDrag.m=true;if(sDrag.m)spSet(sP(e.clientX))});
+SCL.addEventListener('pointerup',e=>{if(!sDrag)return;if(!sDrag.m)goView(SV[Math.max(0,Math.min(3,Math.round(sP(e.clientX))))]);sDrag=null;scaleUse(1800)});
+SCL.addEventListener('pointercancel',()=>{sDrag=null;scaleUse(1200)});
+SCL.addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b&&e.detail===0)goView(b.dataset.v)});SCL.addEventListener('focusin',()=>scaleUse(2500));
+let wKey='',wP=-1;
+function where(dd){const p=spOf(dd);if(Math.abs(p-wP)>.004){wP=p;SCL.style.setProperty('--p',p.toFixed(3))}
+  const v=SV[Math.round(p)],off=ctl.target.distanceTo(sunP)>Math.max(12,dd);let w=WHERE[v];
+  if(off)w=ctl.target.length()<4?['Galactic centre',fmt(26700)+' from Earth']:sel?[title(sel),fmt(sel.d)+' from Earth']:WHERE[ctl.target.length()>R0?'kosmos':'mw'];
+  if(wKey!==w[0]){wKey=w[0];$('wt').textContent=w[0];$('ws').textContent=w[1];scaleOn(off?'':v)}}
 function frame(o){if(solo)setSolo(null);scaleOn('');const span=sunP.distanceTo(o.pos),dir=cam.position.clone().sub(ctl.target).normalize();dir.y=Math.max(dir.y,.55);dir.normalize();goTo(MID,Math.max(span*1.25,1.5)*vfit()*(mobile()?1.25:1),dir)}
 function offs(){const c=mobile()?(ti>=0?$('tour'):card):card;if(!c.classList.contains('open')){cam.clearViewOffset();return}
   if(!mobile())cam.setViewOffset(innerWidth,innerHeight,(card.offsetWidth+24)/2,0,innerWidth,innerHeight);else cam.setViewOffset(innerWidth,innerHeight,0,Math.min(c.offsetHeight,innerHeight*.5)/2-10,innerWidth,innerHeight)}
@@ -105,10 +123,13 @@ function heroOf(key,label){const im=IMG[key],h=$('chero');h.hidden=!im;$('cshare
 const rowsHTML=r=>r.map(r=>`<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('');
 const arc=v=>v>=60?num(v/60)+'°':v>=1?num(v)+'′':Math.round(v*60)+'″';
 let pulseOn=false;
-function select(o,quiet){if(solo&&!(o&&o.id===solo&&IMG[solo]))setSolo(null);sel=o;curBody=null;if(!o){card.classList.remove('open');document.body.classList.remove('carded');ray.geometry.setFromPoints([sunP,sunP]);paint();offs();return}
+// The back key closes the card first. Checked a moment later, because one card often follows another
+const cardOpen=()=>card.classList.contains('open')||$('gal').classList.contains('open');
+function cardLay(){if(cardOpen())layOpen('card',()=>{clusterClose();select(null)});else setTimeout(()=>{if(!cardOpen())layClose('card')},0)}
+function select(o,quiet){if(solo&&!(o&&o.id===solo&&IMG[solo]))setSolo(null);sel=o;curBody=null;if(!o){card.classList.remove('open');document.body.classList.remove('carded');ray.geometry.setFromPoints([sunP,sunP]);paint();offs();cardLay();return}
   ray.geometry.setFromPoints([sunP,o.pos]);MID.copy(sunP).add(o.pos).multiplyScalar(.5);midL.el.textContent=fmt(o.d);pulseT0=performance.now();
-  if(quiet){card.classList.remove('open');paint();offs();return}
-  const has=!!IMG[o.id];$('cn').textContent=title(o);$('ci').textContent=(o.name?o.id+', ':'')+tname(o).toLowerCase();$('cl').textContent=fmt(o.d)+' from Earth';
+  if(quiet){card.classList.remove('open');paint();offs();cardLay();return}
+  const has=!!IMG[o.id];$('cn').textContent=title(o);$('ci').textContent=(o.name?o.id+', ':'')+tname(o).toLowerCase();$('cl').innerHTML=esc(fmt(o.d))+'<span> from Earth</span>';
   heroOf(o.id,title(o));const [when,era]=lightInfo(o.d);
   $('cstory').innerHTML=`${has?'The light in your photo':'Its light'} left ${esc(when)}. <span>Earth back then</span> ${esc(era)}.`;
   const rows=[];if(o.con)rows.push(['Constellation',o.con]);
@@ -118,16 +139,21 @@ function select(o,quiet){if(solo&&!(o&&o.id===solo&&IMG[solo]))setSolo(null);sel
   if(o.t==='G'&&o.diam)rows.push(['For comparison','Milky Way ≈ 100,000 ly']);
   $('cd').innerHTML=rowsHTML(rows)+(o.approx?'<dt></dt><dd class="fine">rounded catalogue values</dd>':'');
   const n=tonightLine(o);$('cton').hidden=!n;$('cton').innerHTML=n||'';$('cton').onclick=()=>obsOpen(o.id);
-  $('cfly').hidden=false;mini(mobile());card.classList.add('open');document.body.classList.add('carded');paint();offs()}
+  $('cfly').hidden=false;card.classList.remove('bod');mini(mobile());card.classList.add('open');document.body.classList.add('carded');paint();offs();cardLay()}
 function showBody(b){select(null);curBody=b;scaleOn('');$('cn').textContent=b.n;$('ci').textContent=b.t;$('cl').textContent='';heroOf(b.n,b.n);$('cstory').textContent=b.note||'';$('cd').innerHTML=rowsHTML(b.r);$('cton').hidden=true;$('cfly').hidden=false;
-  mini(mobile());card.classList.add('open');document.body.classList.add('carded');offs()}
+  card.classList.add('bod');mini(mobile());card.classList.add('open');document.body.classList.add('carded');offs();cardLay()}
 $('cx').onclick=()=>select(null);
-$('cmore').onclick=()=>mini(!card.classList.contains('mini'));
+$('cmore').onclick=$('cgrab').onclick=()=>mini(!card.classList.contains('mini'));
+document.querySelector('.ctxt').onclick=()=>{if(card.classList.contains('mini'))mini(false)};
+// Pull the strip up for more, push it down to make it small or close it
+{let y0=null;card.addEventListener('touchstart',e=>{y0=card.scrollTop<=0?e.touches[0].clientY:null},{passive:true});card.addEventListener('touchend',e=>{if(y0===null||!mobile())return;const d=e.changedTouches[0].clientY-y0,m=card.classList.contains('mini');y0=null;if(m&&d<-24)mini(false);else if(!m&&d>50&&card.scrollTop<=0)mini(true);else if(m&&d>30)select(null)},{passive:true})}
 $('cfly').onclick=()=>{if(!sel&&curBody){goTo(curBody.p().clone(),curBody.fd||.12,curBody===SGR?BHDIR():null,1200);return}if(!sel)return;if(solo){frame(sel);return}if(!soloFly(sel))goTo(sel.pos,sel.t==='G'?90:sel.gcd>R0?25:2)};
 $('cadd').onclick=()=>{const id=sel?sel.id:curBody?curBody.n:null;if(id)addTo(id)};
 $('cshare').onclick=()=>{const id=sel?sel.id:curBody?curBody.n:null;if(id&&IMG[id])shareOpen(IMG[id].list[0].key)};
 
-// Search
+// Search: on the phone a magnifier, the field opens when it is needed
+const finding=on=>document.body.classList.toggle('finding',on);
+$('sbtn').onclick=()=>{finding(true);$('q').focus()};$('q').addEventListener('blur',()=>setTimeout(()=>{if(document.activeElement!==$('q')&&!$('q').value)finding(false)},120));
 const FIND=OBJ.map(o=>({id:o.id,n:title(o),s:(o.id+' '+o.id.replace(' ','')+' '+o.name+' '+(o.con||'')).toLowerCase(),t:typeLine(o),c:TYPES[o.t][1],go:()=>{select(o);frame(o)}}))
   .concat([{id:'Sgr A*',n:'Black hole Sagittarius A*',s:'sgr a* sagittarius a black hole center centre',t:'Centre of the Milky Way',c:'#ffb060',go:goBH}]).concat(BODY.map(b=>({id:b.n,n:b.n,s:b.n.toLowerCase(),t:b.t,c:'#ffe6a0',go:()=>{VIEWS.erde();showBody(b)}})));
 let fres=[];
@@ -135,12 +161,12 @@ function find(v){v=v.toLowerCase().trim();const sq=v.replace(/\s+/g,'');fres=!v?
   $('qres').innerHTML=fres.map((f,i)=>`<button data-i="${i}"><i style="background:${f.c}"></i><span>${esc(f.n)}<small>${esc(f.n===f.id?f.t:f.id+' · '+f.t)}</small></span></button>`).join('')||(v?'<p>Nothing found</p>':'');$('qres').classList.toggle('open',!!v)}
 $('q').addEventListener('input',e=>find(e.target.value));
 $('q').addEventListener('keydown',e=>{if(e.key==='Enter'&&fres[0])go(0);if(e.key==='Escape'){find('');e.target.blur()}});
-function go(i){const f=fres[i];$('q').value='';find('');$('q').blur();if(f)f.go()}
+function go(i){const f=fres[i];$('q').value='';find('');$('q').blur();finding(false);if(f)f.go()}
 $('qres').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b)go(+b.dataset.i)});
 
 // Several photos in one place: choose one
-function cluster(list){$('gal').querySelector('h3').textContent=list.length+' photographed objects here';$('strip').innerHTML=list.map(o=>`<button data-id="${o.id}"><img src="${IMG[o.id].list[0].thumb}" alt="">${esc(title(o))}</button>`).join('');select(null);$('gal').classList.add('open');document.body.classList.add('carded')}
-function clusterClose(){$('gal').classList.remove('open');if(!card.classList.contains('open'))document.body.classList.remove('carded')}
+function cluster(list){$('gal').querySelector('h3').textContent=list.length+' photographed objects here';$('strip').innerHTML=list.map(o=>`<button data-id="${o.id}"><img src="${IMG[o.id].list[0].thumb}" alt="">${esc(title(o))}</button>`).join('');select(null);$('gal').classList.add('open');document.body.classList.add('carded');cardLay()}
+function clusterClose(){$('gal').classList.remove('open');if(!card.classList.contains('open'))document.body.classList.remove('carded');cardLay()}
 $('strip').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(!b)return;const o=OBJ.find(x=>x.id===b.dataset.id);clusterClose();select(o);frame(o)});$('galx').onclick=clusterClose;
 
 // Tour: from the outside in through your own photos, then home
@@ -156,7 +182,7 @@ addEventListener('keydown',e=>{if(ti<0)return;if(e.key==='ArrowRight'){e.prevent
 
 // Tap
 let down=null;
-renderer.domElement.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY];if($('qres').classList.contains('open')){find('');$('q').blur()}});
+renderer.domElement.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY];if(document.body.classList.contains('finding')||$('qres').classList.contains('open')){$('q').value='';find('');$('q').blur()}});
 renderer.domElement.addEventListener('pointerup',e=>{if(solo||intro||ti>=0||!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>6)return;const X=e.clientX,Y=e.clientY;
   if($('gal').classList.contains('open'))clusterClose();
   const bp=BPINS.filter(p=>p.on).map(p=>({p,d:Math.hypot(p.cx-X,p.cy-Y)})).filter(x=>x.d<30).sort((a,b)=>a.d-b.d)[0];if(bp){showBody(bp.p.b);return}
@@ -169,13 +195,13 @@ renderer.domElement.addEventListener('pointerup',e=>{if(solo||intro||ti>=0||!dow
   if(best){select(best);frame(best)}});
 
 function size(){renderer.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();offs()}
-ctl.addEventListener('start',()=>{fly=null});
+ctl.addEventListener('start',()=>{fly=null;document.body.classList.add('touching')});ctl.addEventListener('end',()=>document.body.classList.remove('touching'));
 let last=0;
 function loop(t){requestAnimationFrame(loop);const m=document.body.dataset.mode;if(mobile()&&m!=='map'||document.body.classList.contains('covered'))return; // map is hidden: save battery
   if(fly){const k=Math.min(1,(t-fly.t0)/fly.dur),e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;
     ctl.target.lerpVectors(fly.a,fly.b,e);const ea=1-Math.pow(1-k,3);cam.position.lerpVectors(fly.ca,fly.cb,intro?e:ea);if(k>=1)fly=null}
   solar(t);blackhole(t);if(ti<0)pulse(t);else PULSE.visible=false;sprites(t);if(BULGE)BULGE.material.opacity=1-bhOp;const dd=cam.position.distanceTo(ctl.target);sphOp(dd);sun.material.opacity=1-solOp*.8;const fk=Math.min(1,Math.max(.35,(dd-6)/45));DISK.forEach(m=>m.material.opacity=m.userData.op*fk*(1-.9*solOp)*(1-.75*bhOp));
-  ctl.update();renderer.render(scene,cam);if(t-last>33){label();last=t}}
+  ctl.update();renderer.render(scene,cam);if(t-last>33){label();where(dd);last=t}}
 
 // Introduction: a flight from home to the galaxies
 const ISTEP=[['erde','Home','Earth, the Moon, the planets. This is where every photo starts.',600],['sonne','Our neighbourhood','Nebulae and star clusters lie all around us, each at its real distance.',3200],['mw','The Milky Way','Even light needs about 100,000 years to cross it.',3200],['kosmos','And beyond','Other galaxies, millions of light-years away.',3400]];
