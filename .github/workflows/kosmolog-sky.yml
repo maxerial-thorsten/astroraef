@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['kosmolog/sky/list.json', 'kosmolog/sky/fetch.py']
+    paths: ['kosmolog/sky/list.json', 'kosmolog/sky/fetch.py', 'kosmolog/sky/planets.py']
 permissions:
   contents: write
 concurrency: kosmolog-sky
@@ -15,6 +15,7 @@ jobs:
       - uses: actions/checkout@v4
       - run: pip install pillow
       - run: python3 kosmolog/sky/fetch.py
+      - run: python3 kosmolog/sky/planets.py
       - name: Commit images
         if: always()
         run: |
