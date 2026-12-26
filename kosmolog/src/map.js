@@ -102,8 +102,8 @@ SCL.addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b&&e.de
 let wKey='',wP=-1;
 function where(dd){const p=spOf(dd);if(Math.abs(p-wP)>.004){wP=p;SCL.style.setProperty('--p',p.toFixed(3))}
   const v=SV[Math.round(p)],off=ctl.target.distanceTo(sunP)>Math.max(12,dd);let w=WHERE[v];
-  const so=solo&&OBJ.find(o=>o.id===solo);if(so)w=[title(so),skySp?'Sky survey image: DSS2 / CDS':fmt(so.d)+' from Earth'];else if(sel)w=WHERE[sel.gcd>R0?'kosmos':sel.d<8000?'sonne':'mw'];else if(off)w=ctl.target.length()<4?['Galactic centre',fmt(26700)+' from Earth']:WHERE[ctl.target.length()>R0?'kosmos':'mw'];
-  if(wKey!==w[0]+w[1]){wKey=w[0]+w[1];$('wt').textContent=w[0];$('ws').textContent=w[1];scaleOn(off||so?'':v)}}
+  const so=solo&&OBJ.find(o=>o.id===solo);if(soloB)w=[soloB.id,IMG[soloB.id]?soloB.b.t.replace(/ \(.*/,''):'Picture: NASA'];else if(so)w=[title(so),skySp?'Sky survey image: DSS2 / CDS':fmt(so.d)+' from Earth'];else if(sel)w=WHERE[sel.gcd>R0?'kosmos':sel.d<8000?'sonne':'mw'];else if(off)w=ctl.target.length()<4?['Galactic centre',fmt(26700)+' from Earth']:WHERE[ctl.target.length()>R0?'kosmos':'mw'];
+  if(wKey!==w[0]+w[1]){wKey=w[0]+w[1];$('wt').textContent=w[0];$('ws').textContent=w[1];scaleOn(off||so||soloB?'':v)}}
 function frame(o){if(solo)setSolo(null);scaleOn('');const span=sunP.distanceTo(o.pos),dir=cam.position.clone().sub(ctl.target).normalize();dir.y=Math.max(dir.y,.55);dir.normalize();goTo(MID,Math.max(span*1.25,1.5)*vfit()*(mobile()?1.25:1),dir)}
 function offs(){const c=mobile()?(ti>=0?$('tour'):card):card;if(!c.classList.contains('open')){cam.clearViewOffset();return}
   if(!mobile())cam.setViewOffset(innerWidth,innerHeight,(card.offsetWidth+24)/2,0,innerWidth,innerHeight);else cam.setViewOffset(innerWidth,innerHeight,0,Math.min(c.offsetHeight,innerHeight*.5)/2-10,innerWidth,innerHeight)}
@@ -136,10 +136,24 @@ let sprT=0;function sprites(now){const sk=1-Math.exp(-Math.min(200,now-sprT)/130
 
 // Object card
 const card=$('card');
-function setSolo(id){solo=id;cam.layers.set(id?1:0);document.body.classList.toggle('solo',!!id);$('cfly').textContent=id?'Show all':'Fly there'}
-function mini(m){card.classList.toggle('mini',m);$('cmore').textContent=m?'More about it':'Show less';if(!m)card.scrollTop=0;offs();if(solo&&sel&&mobile())soloFit(sel,450)}
+// Sun, Moon and planets: your photo, or a NASA picture as long as there is none, with the facts below
+let soloB=null;const NASA=b=>b.n==='Earth'?'boot/earth.webp':'sky/p/'+b.n.toLowerCase()+'.webp',BIMG=new Map();
+function bodyPic(b){const src=IMG[b.n]?IMG[b.n].src:NASA(b);if(!BIMG.has(src)){const p=new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=src});p.catch(()=>BIMG.delete(src));BIMG.set(src,p)}return BIMG.get(src)}
+// A small planet in a big black frame: cut to what is there, moons included. The black sky becomes transparent, colours stay as they are
+function bodyCut(im){const W=im.width,H=im.height,n=Math.min(1,1000/Math.max(W,H)),w=Math.round(W*n),h=Math.round(H*n),c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0,w,h);const d=x.getImageData(0,0,w,h).data,lum=(i,j)=>{const k=(j*w+i)*4;return Math.max(d[k],d[k+1],d[k+2])};
+  // how bright is the sky at the edge of the photo
+  const E=[];for(let i=0;i<w;i+=3)E.push(lum(i,1),lum(i,h-2));for(let j=0;j<h;j+=3)E.push(lum(1,j),lum(w-2,j));E.sort((a,b)=>a-b);const bg=Math.min(60,E[E.length>>1]),hi=Math.max(42,bg+24);
+  let x0=w,x1=0,y0=h,y1=0;for(let j=1;j<h-1;j++)for(let i=1;i<w-1;i++)if(lum(i,j)>hi&&lum(i+1,j)>hi*.7&&lum(i,j+1)>hi*.7){if(i<x0)x0=i;if(i>x1)x1=i;if(j<y0)y0=j;if(j>y1)y1=j}
+  let r=[0,0,w,h];if(x1>x0&&Math.max(x1-x0,y1-y0)<Math.max(w,h)*.8){const m=Math.max(x1-x0,y1-y0)*.12+6,a=Math.max(0,x0-m),b=Math.max(0,y0-m);r=[a,b,Math.min(w,x1+m)-a,Math.min(h,y1+m)-b]}
+  const f=Math.min(1024/Math.max(r[2],r[3]),1/n),o=document.createElement('canvas');o.width=Math.max(2,Math.round(r[2]*f));o.height=Math.max(2,Math.round(r[3]*f));const y=o.getContext('2d',{willReadFrequently:true});y.imageSmoothingQuality='high';y.drawImage(im,r[0]/n,r[1]/n,r[2]/n,r[3]/n,0,0,o.width,o.height);
+  const q=y.getImageData(0,0,o.width,o.height),D=q.data;for(let k=0;k<D.length;k+=4)D[k+3]=Math.min(D[k+3],Math.max(0,Math.max(D[k],D[k+1],D[k+2])-bg*1.5-5)*11);y.putImageData(q,0,0);return o}
+async function bodyFly(b){const near=()=>goTo(b.p().clone(),b.fd||.12,b===SGR?BHDIR():null,1200);if(b===SGR){near();return}let im;try{im=await bodyPic(b)}catch(e){near();if(mobile())mini(false);toast(navigator.onLine===false?'The picture needs an internet connection':'The picture cannot be loaded right now');return}
+  if(curBody!==b||sel||solo||ti>=0||!cardOpen())return;skyDrop();const cv=bodyCut(im),tx=new THREE.CanvasTexture(cv);const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tx,depthWrite:false,depthTest:false,transparent:true,opacity:0})),a=cv.width/cv.height,s=1.4;
+  sp.scale.set(a>=1?s:s*a,a>=1?s/a:s,1);sp.position.copy(b.p());sp.userData={id:b.n,op:0,sky:true};sp.renderOrder=9;sp.visible=false;SPR.push(sp);scene.add(sp);skySp=sp;soloB={id:b.n,pos:sp.position.clone(),b};setSolo(b.n);if(mobile())mini(false);soloFit(soloB,1400)}
+function setSolo(id){if(!id&&soloB){soloB=null;VIEWS.erde(900)}solo=id;cam.layers.set(id?1:0);document.body.classList.toggle('solo',!!id);$('cfly').textContent=id?'Show all':'Fly there'}
+function mini(m){card.classList.toggle('mini',m);$('cmore').textContent=m?'More about it':'Show less';if(!m)card.scrollTop=0;offs();if(solo&&(sel||soloB)&&mobile())soloFit(sel||soloB,450)}
 // At an object: its picture above, everything about it below. Pushing the card down gives the picture the whole screen
-function soloFit(o,dur){const sp=SPR.find(s=>s.userData.id===o.id);if(!sp)return;const m=mobile(),T=TANF(),z=sp.userData.sky?1.2:1,fh=m?Math.max(.25,(innerHeight-card.offsetHeight-150)/innerHeight)*z:.8,fw=m?.96*z:Math.max(.4,(innerWidth-card.offsetWidth-80)/innerWidth);
+function soloFit(o,dur){const sp=SPR.find(s=>s.userData.id===o.id);if(!sp)return;const m=mobile(),T=TANF(),z=sp.userData.sky&&!soloB?1.2:1,fh=m?Math.max(.25,(innerHeight-card.offsetHeight-150)/innerHeight)*z:.8,fw=m?.96*z:Math.max(.4,(innerWidth-card.offsetWidth-80)/innerWidth);
   goTo(o.pos,Math.max(sp.scale.y/(2*T*fh),sp.scale.x/(2*T*cam.aspect*fw)),null,dur)}
 function soloFly(o){if(!SPR.some(s=>s.userData.id===o.id))return false;setSolo(o.id);if(mobile())mini(false);soloFit(o,1600);return true}
 function heroOf(key,label){const im=IMG[key],h=$('chero');h.hidden=!im;$('cshare').hidden=!im;card.classList.toggle('has',!!im);if(!im)return;
@@ -166,13 +180,13 @@ function select(o,quiet){if(solo&&!(o&&o.id===solo&&IMG[solo]))setSolo(null);sel
   const n=tonightLine(o);$('cton').hidden=!n;$('cton').innerHTML=n||'';$('cton').onclick=()=>obsOpen(o.id);
   $('cfly').hidden=false;card.classList.remove('bod');mini(mobile());card.classList.add('open');document.body.classList.add('carded');paint();offs();cardLay()}
 function showBody(b){select(null);curBody=b;scaleOn('');$('cn').textContent=b.n;$('ci').textContent=b.t;$('cl').textContent='';heroOf(b.n,b.n);$('cstory').textContent=b.note||'';$('cd').innerHTML=rowsHTML(b.r);$('cton').hidden=true;$('cfly').hidden=false;
-  card.classList.add('bod');mini(mobile());card.classList.add('open');document.body.classList.add('carded');offs();cardLay()}
+  if(b!==SGR)bodyPic(b).catch(()=>{});card.classList.add('bod');mini(mobile());card.classList.add('open');document.body.classList.add('carded');offs();cardLay()}
 $('cx').onclick=()=>select(null);
 $('cmore').onclick=$('cgrab').onclick=()=>mini(!card.classList.contains('mini'));
 document.querySelector('.ctxt').onclick=()=>{if(card.classList.contains('mini'))mini(false)};
 // Pull the strip up for more, push it down to make it small or close it
 {let y0=null;card.addEventListener('touchstart',e=>{y0=card.scrollTop<=0?e.touches[0].clientY:null},{passive:true});card.addEventListener('touchend',e=>{if(y0===null||!mobile())return;const d=e.changedTouches[0].clientY-y0,m=card.classList.contains('mini');y0=null;if(m&&d<-24)mini(false);else if(!m&&d>50&&card.scrollTop<=0)mini(true);else if(m&&d>30)select(null)},{passive:true})}
-$('cfly').onclick=()=>{if(!sel&&curBody){goTo(curBody.p().clone(),curBody.fd||.12,curBody===SGR?BHDIR():null,1200);return}if(!sel)return;if(solo){setSolo(null);if(mobile())mini(true);frame(sel);return}if(!soloFly(sel))skyFly(sel)};
+$('cfly').onclick=()=>{if(!sel&&curBody){if(solo){setSolo(null);if(mobile())mini(true)}else bodyFly(curBody);return}if(!sel)return;if(solo){setSolo(null);if(mobile())mini(true);frame(sel);return}if(!soloFly(sel))skyFly(sel)};
 $('cadd').onclick=()=>{const id=sel?sel.id:curBody?curBody.n:null;if(id)addTo(id)};
 $('cshare').onclick=()=>{const id=sel?sel.id:curBody?curBody.n:null;if(id&&IMG[id])shareOpen(IMG[id].list[0].key)};
 

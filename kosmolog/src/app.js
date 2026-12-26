@@ -43,7 +43,7 @@ function rebuildIMG(){IMG={};const src=USER.length||!intro?USER:GHOST.map(f=>({k
   for(const id in IMG)IMG[id].src=IMG[id].list[0].src;
   cap=new Set(Object.keys(IMG).filter(id=>OBJ.some(o=>o.id===id)));TOUR=OBJ.filter(o=>cap.has(o.id)).sort((a,b)=>b.d-a.d);
   buildPins();buildBodyPins();buildSprites();buildPIMG();focusId=null;PICKS=[];paint();renderPhotos();
-  const m=document.body.dataset.mode;if(m==='tonight')tonight();if(sel&&ti<0&&card.classList.contains('open'))select(sel);else if(curBody)showBody(curBody)}
+  const m=document.body.dataset.mode;if(m==='tonight')tonight();if(sel&&ti<0&&card.classList.contains('open'))select(sel);else if(curBody){const again=soloB;showBody(curBody);if(again)bodyFly(curBody)}}
 
 async function decode(file){try{return await createImageBitmap(file)}catch(e){return await new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>res(im);im.onerror=()=>rej(new Error('this image format cannot be read'));im.src=u})}}
 function shrink(img,max,q){const w=img.width,h=img.height,s=Math.min(1,max/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.round(w*s);c.height=Math.round(h*s);
@@ -96,7 +96,7 @@ $('revok').onclick=()=>{const l=[];let skip=0;$('revlist').querySelectorAll('inp
 function celebrate(ids,nw){const id=ids[0],o=OBJ.find(x=>x.id===id),im=IMG[id]&&IMG[id].list[0];if(!im)return;$('cimg').src=im.thumb;$('ctitle').textContent=ids.length>1?plural(ids.length,'photo')+' added':objName(id)+' added';
   $('ctext').textContent=o?`${ids.length>1?'The first one, '+title(o)+',':'It'} is ${fmt(o.d)} from Earth. ${o.t==='G'?'That is far outside our galaxy.':'It now has its place in the Milky Way.'}`:'It now has its place in the Solar System.';
   $('cbadge').innerHTML=nw.map(b=>`<div class="badge done">${b.i}<b>${b.n}</b><small>${b.t}</small></div>`).join('');$('cgo').onclick=()=>{layClose('cele');showOnMap(id,true)};$('cok').onclick=()=>layClose('cele');$('cele').classList.add('open');layOpen('cele',()=>$('cele').classList.remove('open'))}
-function showOnMap(id,fly){tab('map');const o=OBJ.find(x=>x.id===id);if(o){select(o);frame(o);if(fly)setTimeout(()=>{if(sel===o&&!solo)soloFly(o)},2600)}else{const b=BODY.find(b=>b.n===id)||(id===SGR.n?SGR:null);if(b===SGR)goBH();else if(b){VIEWS.erde();showBody(b)}}}
+function showOnMap(id,fly){tab('map');const o=OBJ.find(x=>x.id===id);if(o){select(o);frame(o);if(fly)setTimeout(()=>{if(sel===o&&!solo)soloFly(o)},2600)}else{const b=BODY.find(b=>b.n===id)||(id===SGR.n?SGR:null);if(b===SGR)goBH();else if(b){VIEWS.erde();showBody(b);if(fly)setTimeout(()=>{if(curBody===b&&!solo)bodyFly(b)},2000)}}}
 
 // --- Photos page ---
 const mineSet=()=>{const own=USER.filter(r=>!r.demo);return own.length?own:USER};
