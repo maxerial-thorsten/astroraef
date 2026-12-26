@@ -22,8 +22,12 @@ var at=function(t){ // everything at time t (0..1)
  return o};
 var el={bearth:q('bearth'),bsol:q('bsol'),bmw:q('bmw'),bdot:q('bdot'),bname:q('bname'),s1:cv[1],s2:cv[2],s3:cv[3]};
 K.at=function(t){var o=at(t);for(var n in o){el[n].style.transform=o[n][0];el[n].style.opacity=o[n][1]}};
-el.bearth.style.transform=at(0).bearth[0];load[0].then(function(){el.bearth.animate([{opacity:0},{opacity:1}],{duration:450,easing:'ease-out'});el.bearth.style.opacity=1});
-K.go=function(){if(started||over||K.hold)return;started=true;Promise.all(load).then(function(){if(over)return;K.at(0);for(var z in el)if(z!=='bearth')el[z].style.opacity=.004;setTimeout(play,250)});
+// Android shows the same Earth while the app starts (splash-1024.png, 212 dp wide). The film takes over at that size, swells once, then flies off
+var s0=Math.min(1,212/(ES*.76667)),app=matchMedia('(display-mode:standalone)').matches,e0=q('be0'),A0=tf(W/2,H/2,s0,ES/2,ES/2),A1=at(0).bearth[0],swell=null;
+e0.style.width=ES+'px';e0.style.transform=A0;e0.style.opacity=1;if(!app)e0.animate([{opacity:0},{opacity:1}],{duration:400,easing:'ease-out'});cv[0].style.opacity=.004;el.bearth.style.transform=A0;
+swell=load[0].then(function(){if(over||K.hold)return;el.bearth.style.opacity=1;return new Promise(function(ok){setTimeout(function(){e0.style.display='none';cv[0].animate([{opacity:.004},{opacity:1}],{duration:900,fill:'forwards'});
+ var a=el.bearth.animate([{transform:A0},{transform:A1}],{duration:1100,easing:'cubic-bezier(.45,0,.2,1)',fill:'forwards'});a.onfinish=function(){el.bearth.style.transform=A1;a.cancel();ok()}},120)})});
+K.go=function(){if(started||over||K.hold)return;started=true;Promise.all(load).then(function(){if(over)return;var o=at(0);for(var z in el)if(z!=='bearth'){el[z].style.transform=o[z][0];el[z].style.opacity=.004}swell.then(function(){setTimeout(play,60)})});
  // everything is on the graphics chip before the first movement
  function play(){if(over)return;var N=90,fr={},n,i,o;for(i=0;i<=N;i++){o=at(i/N);for(n in o)(fr[n]=fr[n]||[]).push({transform:o[n][0],opacity:o[n][1]})}
  for(n in fr)fr[n].forEach(function(f){f.opacity=Math.max(f.opacity,.004)});for(n in fr)run.push(el[n].animate(fr[n],{duration:DUR,fill:'forwards',easing:'linear'}));run[0].onfinish=function(){if(over)return;if(K.show)K.show();setTimeout(function(){K.end(false)},1500)}}};
